@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react"
+import { useSyncExternalStore } from "react"
 
 import { getSettings } from "@/shared/storage"
 import { type UiThemeName, uiThemes } from "@/shared/ui/tokens"
@@ -20,65 +20,77 @@ function resolveThemeName(preference: ThemePreference): UiThemeName {
   return preference
 }
 
-export function useUiThemeName(): UiThemeName {
-  const [themeName, setThemeName] = useState<UiThemeName>(() => getSystemThemeName())
+let currentThemePreference: ThemePreference = "auto"
+let currentThemeName: UiThemeName = getSystemThemeName()
+const themeListeners = new Set<() => void>()
+let isInitialized = false
 
-  useEffect(() => {
-    let preference: ThemePreference = "auto"
+function notifyThemeListeners() {
+  const next = resolveThemeName(currentThemePreference)
+  if (next !== currentThemeName) {
+    currentThemeName = next
+    themeListeners.forEach((listener) => listener())
+  }
+}
 
-    const apply = () => {
-      setThemeName(resolveThemeName(preference))
+function initThemeStore() {
+  if (isInitialized || typeof window === "undefined") return
+  isInitialized = true
+
+  void getSettings().then((settings) => {
+    currentThemePreference = settings.theme
+    notifyThemeListeners()
+  })
+
+  const mediaQuery =
+    typeof window.matchMedia === "function"
+      ? window.matchMedia("(prefers-color-scheme: dark)")
+      : null
+
+  const onSystemThemeChange = () => {
+    if (currentThemePreference === "auto") {
+      notifyThemeListeners()
+    }
+  }
+
+  mediaQuery?.addEventListener("change", onSystemThemeChange)
+
+  const onStorageChanged: Parameters<typeof chrome.storage.onChanged.addListener>[0] = (_changes, areaName) => {
+    if (areaName !== "sync") {
+      return
     }
 
     void getSettings().then((settings) => {
-      preference = settings.theme
-      apply()
+      currentThemePreference = settings.theme
+      notifyThemeListeners()
     })
+  }
 
-    const mediaQuery =
-      typeof window !== "undefined" && typeof window.matchMedia === "function"
-        ? window.matchMedia("(prefers-color-scheme: dark)")
-        : null
+  try {
+    chrome.storage.onChanged.addListener(onStorageChanged)
+  } catch {
+    // Extension context may have been invalidated
+  }
+}
 
-    const onSystemThemeChange = () => {
-      if (preference === "auto") {
-        apply()
-      }
-    }
+function subscribeTheme(callback: () => void) {
+  initThemeStore()
+  themeListeners.add(callback)
+  return () => {
+    themeListeners.delete(callback)
+  }
+}
 
-    mediaQuery?.addEventListener("change", onSystemThemeChange)
+function getThemeSnapshot(): UiThemeName {
+  return currentThemeName
+}
 
-    const onStorageChanged: Parameters<typeof chrome.storage.onChanged.addListener>[0] = (_changes, areaName) => {
-      if (areaName !== "sync") {
-        return
-      }
-
-      void getSettings().then((settings) => {
-        preference = settings.theme
-        apply()
-      })
-    }
-
-    try {
-      chrome.storage.onChanged.addListener(onStorageChanged)
-    } catch {
-      // Extension context may have been invalidated
-    }
-
-    return () => {
-      mediaQuery?.removeEventListener("change", onSystemThemeChange)
-      try {
-        chrome.storage.onChanged.removeListener(onStorageChanged)
-      } catch {
-        // Extension context may have been invalidated
-      }
-    }
-  }, [])
-
-  return themeName
+export function useUiThemeName(): UiThemeName {
+  return useSyncExternalStore(subscribeTheme, getThemeSnapshot, () => "light")
 }
 
 export function useUiTheme() {
   const themeName = useUiThemeName()
   return uiThemes[themeName]
 }
+
