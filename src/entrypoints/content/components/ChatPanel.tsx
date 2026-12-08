@@ -11,7 +11,12 @@ import {
   type PanelPos
 } from "@/entrypoints/content/components/floating"
 import { uiLayer, uiMotion, uiRadius, uiShadow, uiSpace, uiTypography } from "@/shared/ui/tokens"
-import { createFocusRing, createFloatingPanelStyle, createStatusMessageStyle } from "@/shared/ui/styles"
+import {
+  createFocusRing,
+  createFloatingPanelStyle,
+  createMarkdownStyles,
+  createStatusMessageStyle
+} from "@/shared/ui/styles"
 import { copyText } from "@/shared/clipboard"
 import { trackEvent, type AnalyticsSource } from "@/shared/analytics"
 import { useI18n } from "@/shared/i18n/context"
@@ -993,21 +998,27 @@ export default function ChatPanel({
       draggedRef.current = true
       setDragging(true)
 
+      let currentPos = pos
+      const el = panelRef.current
+
       const handleMove = (e: PointerEvent) => {
         const { width, height } = panelSizeRef.current
-        setPos(
-          clampPanelDragPos(
-            {
-              left: start.left + (e.clientX - start.pointerX),
-              top: start.top + (e.clientY - start.pointerY)
-            },
-            width,
-            height
-          )
+        currentPos = clampPanelDragPos(
+          {
+            left: start.left + (e.clientX - start.pointerX),
+            top: start.top + (e.clientY - start.pointerY)
+          },
+          width,
+          height
         )
+        if (el) {
+          el.style.left = `${currentPos.left}px`
+          el.style.top = `${currentPos.top}px`
+        }
       }
       const handleUp = () => {
         setDragging(false)
+        setPos(currentPos)
         window.removeEventListener("pointermove", handleMove)
         window.removeEventListener("pointerup", handleUp)
         window.removeEventListener("pointercancel", handleUp)
@@ -1263,6 +1274,7 @@ export default function ChatPanel({
         fontFamily: uiTypography.fontFamily,
         animation: `floating-enter 220ms ${uiMotion.easingDecelerate} both`
       }}>
+      <style>{createMarkdownStyles(theme)}</style>
       <style>{`
         /* 卡片态高度是 auto、聊天态是固定像素：允许关键字参与高度插值，
            两种形态之间才有「长高/缩回」的过渡（不支持该属性的浏览器降级为高度跳变，其余过渡照旧） */

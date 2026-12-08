@@ -1,40 +1,66 @@
-import { marked } from "marked"
+import { Marked } from "marked"
 import { useMemo } from "react"
 
 import { useUiTheme } from "@/shared/ui/theme"
 import { uiTypography } from "@/shared/ui/tokens"
-import { createMarkdownStyles } from "@/shared/ui/styles"
 
 interface MarkdownRendererProps {
   content: string
   color?: string
 }
 
+function escapeHtml(text: string): string {
+  return text
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;")
+}
+
+const safeMarked = new Marked({
+  breaks: false,
+  gfm: true
+})
+
+safeMarked.use({
+  renderer: {
+    html({ text }) {
+      return escapeHtml(text)
+    },
+    link({ href, tokens }) {
+      const cleanHref = (href || "").trim()
+      if (/^(javascript|vbscript|data):/i.test(cleanHref)) {
+        return this.parser.parseInline(tokens)
+      }
+      return false
+    },
+    image({ href, text }) {
+      const cleanHref = (href || "").trim()
+      if (/^(javascript|vbscript):/i.test(cleanHref)) {
+        return escapeHtml(text || "")
+      }
+      return false
+    }
+  }
+})
+
 export function MarkdownRenderer({ content, color }: MarkdownRendererProps) {
   const theme = useUiTheme()
 
   const html = useMemo(() => {
-    marked.setOptions({
-      breaks: false,
-      gfm: true
-    })
-    return marked.parse(content) as string
+    return safeMarked.parse(content) as string
   }, [content])
 
-  const styles = useMemo(() => createMarkdownStyles(theme), [theme])
-
   return (
-    <>
-      <style>{styles}</style>
-      <div
-        className="markdown-content"
-        style={{
-          fontSize: uiTypography.fontSize.sm,
-          color: color || theme.text.primary,
-          lineHeight: 1.4
-        }}
-        dangerouslySetInnerHTML={{ __html: html }}
-      />
-    </>
+    <div
+      className="markdown-content"
+      style={{
+        fontSize: uiTypography.fontSize.sm,
+        color: color || theme.text.primary,
+        lineHeight: 1.4
+      }}
+      dangerouslySetInnerHTML={{ __html: html }}
+    />
   )
 }
