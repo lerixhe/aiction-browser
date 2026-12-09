@@ -6,11 +6,11 @@
 
 | 项目 | 值 |
 |------|-----|
-| 最后更新 | 2026-10-23（对照 `package.json` version `0.6.0`，`posthog-js` 1.438.20） |
+| 最后更新 | 2026-12-09（对照 `package.json` version `0.6.0`，`posthog-js` 1.438.20） |
 | 数据接收端 | PostHog（`https://us.i.posthog.com`，项目 token 常量见 `src/shared/analytics.ts`） |
 | 埋点唯一入口 | `src/shared/analytics.ts`（所有上报必须经过它，禁止在业务代码里直接 `fetch` PostHog） |
 | 事件定义分散位置 | content / pdf-viewer / popup / options / background（见下方清单） |
-| 当前事件数 | 47 |
+| 当前事件数 | 49 |
 | 用户开关 | `settings.telemetryEnabled`（Options → 关于 → 协助改善用户体验，默认 `true`） |
 | 隐私承诺 | `docs/PRIVACY_POLICY.md`「Analytics Provider: PostHog」章节 |
 

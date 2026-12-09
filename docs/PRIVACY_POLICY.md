@@ -1,6 +1,6 @@
 # Privacy Policy for AIction
 
-**Last Updated:** October 24, 2026
+**Last Updated:** December 9, 2026
 
 ## Introduction
 
@@ -22,7 +22,7 @@ This Privacy Policy describes how AIction ("we", "our", or "the extension") coll
 - Custom action templates
 - Custom icons
 
-**Storage Location:** All configuration data is stored locally in your browser using `chrome.storage.sync` and is synchronized across your Chrome instances if you're signed into your Google account.
+**Storage Location:** All configuration data is stored in the extension's own `chrome.storage.sync` area. If you are signed into Chrome with sync enabled, it is synchronized across your Chrome instances; otherwise it stays on this device.
 
 ### 2. Anonymous Usage Analytics
 
@@ -64,7 +64,7 @@ Before leaving your browser, these fields are scrubbed of credentials: API keys 
 
 **Analytics Provider:** We use PostHog for anonymous usage analytics. Analytics can be disabled at any time in the extension settings.
 
-**Sign-in (separate from analytics):** Signing in is optional and is the only flow that talks to our own API. It exchanges a randomly generated device id, this extension's id, and — only after you approve the sign-in page — a session token. The token stays in the extension's background context (never in page scripts, never synced to your Google account), and signing out removes it from this device. Credentials are never sent to PostHog. Without signing in, every feature works exactly as before.
+**Sign-in (separate from analytics):** Signing in is optional and is the only flow that talks to our account API. It exchanges a randomly generated device id, this extension's id, and — only after you approve the sign-in page — a session token. The token stays inside the extension's own storage (never in page scripts, never synced to your Google account), and signing out removes it from this device. Credentials are never sent to PostHog. Without signing in, every feature remains available.
 
 **Subscriptions (separate from analytics):** Upgrading is handled on our website. The extension asks our API
 for a checkout link, opens it in a new tab, and then polls your own account endpoint so the new plan shows up
@@ -76,7 +76,7 @@ extension. The same applies to the customer portal (changing a card, cancelling,
 When you select text and use AI features, one of two paths is used — which one depends on the engine you
 selected in the extension:
 
-**Bring your own API key (default, no account needed)**
+**Bring your own API key (optional, no account needed)**
 - The selected text is sent to your configured AI service provider
 - This processing happens through your own API credentials
 - We do not see, store, or transmit your text to our servers
@@ -87,7 +87,7 @@ selected in the extension:
   prompt) are sent to our gateway at `api.aiction.app`, which forwards them to the underlying model
   provider and streams the reply back
 - Requests are authenticated with a device token (unsigned-in) or an account token (signed in); the token
-  never leaves the extension's background context and is never sent to PostHog
+  stays inside the extension and is never sent to PostHog
 - The gateway counts token usage against your quota. Usage records contain the model id, token counts, a
   status code and a timestamp — **not** the content of your messages
 - Conversation content is not used for analytics and is not written to the analytics provider; the
@@ -118,7 +118,9 @@ We do not sell, trade, or otherwise transfer your information to third parties.
 
 ## Data Security
 
-- API keys are stored locally in your browser's secure storage
+- API keys are stored in the extension's own `chrome.storage.sync` area. If you are signed into Chrome
+  with sync enabled they are synced across your devices; otherwise they stay on this device. They are
+  never sent to us
 - All communication with AI services uses HTTPS
 - We do not have access to your stored credentials
 - Analytics data is anonymized and cannot be traced back to you
@@ -142,9 +144,10 @@ You can export and import your settings at any time through the extension's back
 
 | Permission | Purpose |
 |------------|---------|
-| `storage` | Store your settings and preferences locally |
+| `storage` | Store your settings, actions and sign-in session in the extension's own storage |
 | `contextMenus` | Add "Open PDF with AIction" option for PDF files |
-| `<all_urls>` | Enable text selection features on any website |
+| `identity` | Open the official account sign-in page (optional). The extension does not read your browser identity |
+| `<all_urls>` (host permission) | Enable text selection features on any website |
 
 ## Children's Privacy
 
@@ -159,14 +162,17 @@ We may update this Privacy Policy from time to time. We will notify you of any c
 ## Contact Us
 
 If you have questions about this Privacy Policy, please contact us:
-- GitHub: https://github.com/lerixhe/aiction/issues
+- GitHub: https://github.com/lerixhe/aiction-browser/issues
 - Email: support@aiction.app
 
 ## Open Source
 
 This extension is open source. You can review the complete source code at:
-https://github.com/lerixhe/aiction
+https://github.com/lerixhe/aiction-browser
 
 ---
 
-**Note:** This extension processes text locally and through your chosen AI service. We never have access to your conversations or selected content.
+**Note:** With your own API key, text is processed by the endpoint you configure and never reaches our
+servers. With the official service, it is forwarded through our gateway to the model provider answering
+it. In both cases we do not keep your conversations: they live in the page's memory and are discarded
+when you close or reload the tab.
