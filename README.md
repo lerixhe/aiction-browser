@@ -151,7 +151,7 @@ Want to use your own model instead?
 
 **With your own API key:** selected text, page content and AI replies go straight from your browser to the endpoint you configured — they never reach our servers, and we never see your key.
 
-**With the official service:** the same content goes to our gateway (`api.aiction.app`) and is forwarded to the model provider that answers it. Requests are authenticated with a device token (anonymous) or an account token (signed in); both live only in the extension's background context — never in page scripts, never synced to your Google account, never sent to the analytics provider. Usage records keep the model id, token counts and status, not the content of your messages, and conversations stay in memory in the tab.
+**With the official service:** the same content goes to our gateway (`api.aiction.app`) and is forwarded to the model provider that answers it. Requests are authenticated with a device token (anonymous) or an account token (signed in); both stay inside the extension's own storage — never in page scripts, never synced to your Google account, never sent to the analytics provider. Usage records keep the model id, token counts and status, not the content of your messages, and conversations stay in memory in the tab.
 
 Signing in is optional either way, and anonymous usage statistics (feature counts, response latency) can be turned off in Settings → About. See [docs/PRIVACY_POLICY.md](docs/PRIVACY_POLICY.md).
 
@@ -172,7 +172,7 @@ Options / Popup / PDF viewer
 
 Popup can also ask the content script to open a blank panel in the current tab (`AICTION_OPEN_CHAT`), so the question starts on the page rather than in the popup.
 
-Which engine is in use — the official service or one of your own providers — is decided in exactly one place (`resolveActiveProvider`), so the popup, the settings page and the request path cannot disagree. Official credentials never leave the background: the UI only gets a read-only snapshot (sign-in state, plan, quota percentage) and asks the background which model is actually being used (`AICTION_ENGINE_REQUEST`).
+Which engine is in use — the official service or one of your own providers — is decided in exactly one place (`resolveActiveProvider`), so the popup, the settings page and the request path cannot disagree. Official credentials are injected only in the background: the UI only gets a read-only snapshot (sign-in state, plan, quota percentage) and asks the background which model is actually being used (`AICTION_ENGINE_REQUEST`).
 
 Architecture & dev guide: [AGENTS.md](AGENTS.md) · Docs index: [docs/README.md](docs/README.md)
 
