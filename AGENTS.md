@@ -31,9 +31,6 @@ AI 调用统一走 Vercel AI SDK：`shared/model-provider.ts` 按 provider 的 `
 - `npm run check:auth-boundary`：凭据边界检查（已在 `build` 前置里）。
 - `npm run mock:api`：官方 API 本地 mock（`127.0.0.1:8787`，dev 下 `API_BASE` 指向它；`--selftest` 跑端点自检，
   含 `/v1/chat/completions` 的 SSE 与 402 额度墙）。
-- `npm run link:backend`：把私有后端仓库软链到 `.private-docs/api`（本地开发便利；链接在 gitignore 内，永不入库）。
-  方案与边界见私有计划 §2.2。注意 `rg` 默认不跟随符号链接，搜后端代码要显式给路径 `rg <pattern> .private-docs/api`。
-  额度 / plan 数值均为占位符，真实值只由服务端下发。
 - 素材 / 设计类：`icons`、`bundle-icons`（build 前置自动跑）、`screenshots`、`screenshots:frame`。
 
 ## 改什么必须同步什么

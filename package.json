@@ -13,7 +13,6 @@
     "check:auth-boundary": "npx tsx scripts/check-auth-boundary.ts",
     "mock:api": "node scripts/mock-official-api.mjs",
     "mock:api:selftest": "node scripts/mock-official-api.mjs --selftest",
-    "link:backend": "bash scripts/link-backend.sh",
     "build": "npm run bundle-icons && npm run check:auth-boundary && wxt build",
     "build:dev": "npm run bundle-icons && npm run check:auth-boundary && wxt build --mode development",
     "build:firefox": "npm run bundle-icons && npm run check:auth-boundary && wxt build -b firefox",
