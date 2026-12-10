@@ -12,5 +12,8 @@ reference
 
 .tmp-ui-audit
 
+# 本地测试浏览器 profile、Caddy 数据与日志
+.cache
+
 # 商业与后端内部文档（定价 / 额度 / 风控 / 网关实现），不入公开仓库
 .private-docs
