@@ -23,8 +23,26 @@ function endpointOverride(): string | undefined {
 export const API_BASE =
   endpointOverride() ?? (import.meta.env?.DEV ? "http://127.0.0.1:8787" : "https://api.aiction.app")
 
-/** 官网（授权页 / 定价页 / 账单页）。dev 走本地假站点 */
+/**
+ * 官网（授权页 / 定价页 / 账单页）。dev 走本地假站点。
+ *
+ * 8788 是历史约定，本机已被别的项目占用，插件里的“官网/套餐/账单”外链会打开无关应用。
+ * 要跟本地官网联调，改成 "https://www-dev.aiction.app"（经 Caddy 到 Astro 4321）。
+ */
 export const WEB_BASE = import.meta.env?.DEV ? "http://127.0.0.1:8788" : "https://aiction.app"
+
+/**
+ * 扩展登录页（`/auth/extension/authorize`）的宿主。
+ *
+ * 不能让 dev 继续用 `API_BASE`：本地 API 的 `GOOGLE_REDIRECT_URL` 指向
+ * `https://www-dev.aiction.app/auth/oauth/google/callback`，回调下发的会话 cookie
+ * 是 host-only（无 Domain），只对官网域名生效。授权页若跑在 `127.0.0.1:8787`，
+ * 浏览器不会带上那个 cookie，登录完回到授权页仍是未登录，形成登录死循环。
+ * 所以 dev 下授权页也走官网域名，cookie 域与页面域一致。
+ */
+export const AUTHORIZE_BASE =
+  endpointOverride() ??
+  (import.meta.env?.DEV ? "https://www-dev.aiction.app" : WEB_BASE)
 
 /** 契约 §1.3 的 `X-Platform` 取值；只支持这三家，其它（safari / opera）按 chrome 报 */
 export type Platform = "chrome" | "firefox" | "edge"
@@ -108,9 +126,3 @@ export const WEB_ROUTES = {
   pricing: "/pricing",
   billing: "/billing"
 } as const
-
-/**
- * 授权页归属：契约 §3.2 的 URL 属于 **Web 域**（浏览器导航 + Cookie 会话），
- * 所以生产必须走 `WEB_BASE`；dev 下由 mock 网关兼任（它能直接扮演授权页，省一个服务）。
- */
-export const AUTHORIZE_BASE = endpointOverride() ?? (import.meta.env?.DEV ? API_BASE : WEB_BASE)
