@@ -219,7 +219,13 @@ function authFailureOf(error: unknown): { error: string; code: ChatErrorCode } {
  * 仍然不给 CTA —— 把所有失败都变成推销是另一种静默失败（见 `ChatPanel` 的映射表）。
  */
 function localizedChatErrorMessage(code: ChatErrorCode, error: unknown, isOfficial: boolean): string {
-  if (code === "quota_exceeded") return ERROR_MESSAGES.QUOTA_EXCEEDED
+  if (code === "quota_exceeded") {
+    // 只有官方链路才有「今日限额」这堵墙。BYOK 的 402 来自用户自己的端点，
+    // 套用同一句话会把「你的服务商余额不足」误报成我们的隐形限额。
+    return isOfficial
+      ? ERROR_MESSAGES.QUOTA_EXCEEDED
+      : `${ERROR_MESSAGES.REQUEST_FAILED}: ${getErrorMessage(error)}`
+  }
   if (code === "rate_limit") return ERROR_MESSAGES.RATE_LIMITED
   if (code === "model_unavailable") return ERROR_MESSAGES.MODEL_UNAVAILABLE
   if (
@@ -246,6 +252,10 @@ function officialErrorCode(
   input: { isOfficial: boolean; status?: number }
 ): ChatErrorCode {
   if (input.isOfficial && (input.status === 403 || input.status === 404)) return "model_unavailable"
+  // BYOK 的 402 是用户自己端点的余额/限额，不是我们的隐形限额墙。保留结构化
+  // `http_status: 402` 进诊断，但不让归因落进 `quota_exceeded` 桶（否则会拿到
+  // 「今日达到限额」文案与升级 CTA）。官方链路的 402 不受影响。
+  if (!input.isOfficial && code === "quota_exceeded") return "provider_error"
   return code
 }
 

@@ -43,11 +43,13 @@ export function buildOfficialProvider(input: { snapshot: AuthSnapshot; officialM
  * 0. `OFFICIAL_AI_ENABLED === false`（M1）→ **直接走 BYOK**：官方链路尚未接线，
  *    此时声称「官方服务」会让界面显示的引擎与实际发请求的提供商分成两套；
  * 1. `useOfficialService === false` → 用户显式关闭官方服务 → 走 BYOK；
- * 2. 快照处于 `signed-in` / `anonymous` → 官方服务；
+ * 2. 快照处于 `signed-in` → 官方服务；
  * 3. 否则 → `providers[]` 里的 `activeProviderId`（找不到则 null）。
  *
- * `useOfficialService === undefined`（老存档 / 新用户默认）等价于「跟随会话状态」：
- * 已登录或已领到匿名 device token 才走官方服务，未登录时行为与现状完全一致。
+ * `useOfficialService === undefined`（老存档 / 新用户默认）等价于「跟随登录状态」：
+ * **只有登录用户才走官方服务**。匿名 device token 仍在后台领取（供未来匿名额度
+ * 与控制台排查使用），但免费内测版的产品口径是「登录解锁官方模型」，所以匿名快照
+ * 不再自动切到官方网关——否则用户会看到一个没登录却在用官方额度的状态。
  *
  * `options.officialEnabled` 只给单测用：默认取构建期常量，注入后能双向断言
  * 「M1 未接线 → 恒 BYOK」与「M2 接线后 → 按会话选官方」两种行为，
@@ -60,7 +62,7 @@ export function resolveActiveProvider(
 ): ProviderConfig | null {
   const officialEnabled = options.officialEnabled ?? OFFICIAL_AI_ENABLED
   const useOfficial = officialEnabled && settings.useOfficialService !== false
-  const hasSession = snapshot.state === "signed-in" || snapshot.state === "anonymous"
+  const hasSession = snapshot.state === "signed-in"
   if (useOfficial && hasSession) {
     return buildOfficialProvider({ snapshot, officialModel: settings.officialModel })
   }

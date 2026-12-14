@@ -266,7 +266,7 @@
 | `auth_sign_in_completed` | `entry`, `method`(`pkce`), `duration_bucket`(`<2s`/`2-10s`/`>10s`) | `shared/auth/session.ts` `performSignIn`（换 token 成功、会话落库后） | 登录成功率与耗时（授权页那一跳的体感） |
 | `auth_sign_in_failed` | `entry`, `reason`(`window_closed`/`state_mismatch`/`server_error`/`network`/`unavailable`) | 同上，**每个失败/取消分支**（统一经 `fail()` 出口） | 登录漏斗的流失点：关窗 vs 服务端错误 |
 | `auth_signed_out` | `initiated`(`user`/`revoked`) | `signOut()` / `invalidateSession()` | 主动登出 vs 被撤销（refresh 失效） |
-| `quota_banner_shown` | `plan`, `used_ratio_bucket`(`0`/`<50`/`<80`/`<100`/`100`/`unknown`), `surface`(`options`/`popup`/`panel`) | 账号分区、Popup 账号行、面板失败态 CTA 的**首次渲染** | 额度/登录引导的曝光量（分母是它，分子是点击） |
+| `quota_banner_shown` | `plan`, `used_ratio_bucket`(`0`/`<50`/`<80`/`<100`/`100`/`unknown`), `surface`(`options`/`popup`/`panel`) | 账号分区、Popup 账号行、面板失败态 CTA 的**首次渲染**（0.7 免费内测 `FREE_BETA_UI = true` 时三处均不再上报） | 额度/登录引导的曝光量（分母是它，分子是点击） |
 
 口径说明：
 - `auth_sign_in_failed.reason = window_closed` **不是错误**：用户在授权页关窗或点拒绝同样是放弃信号，记一条才能算漏斗；

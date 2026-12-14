@@ -13,6 +13,7 @@ import { BrandIcon } from "@/shared/ui/icons"
 import { ProviderLogoById } from "@/entrypoints/options/ProviderLogo"
 import { ToggleSwitch } from "@/shared/ui/toggle-switch"
 import { planLabelKey } from "@/shared/auth/actions"
+import { DEFAULT_OFFICIAL_MODEL, FREE_BETA_UI } from "@/shared/auth/config"
 import { useAuthSnapshot } from "@/shared/auth/use-auth-snapshot"
 import type { AuthSignInResponse } from "@/shared/auth/types"
 import { useI18n } from "@/shared/i18n/context"
@@ -244,7 +245,7 @@ export default function Popup() {
    * 只给百分比（契约 §6.6-3：不向外暴露 token 数），且没拿到就什么都不画。
    */
   const quotaPercent =
-    engine?.kind === "official" && authSnapshot.quota
+    !FREE_BETA_UI && engine?.kind === "official" && authSnapshot.quota
       ? Math.round(authSnapshot.quota.usedRatio * 100)
       : null
   const quotaLabel =
@@ -487,8 +488,10 @@ export default function Popup() {
     }
   }, [])
 
-  // 账号行「可见」：登录后头部会显示套餐徽标，属同一类额度提示
+  // 账号行「可见」：登录后头部会显示套餐徽标，属同一类额度提示。
+  // 免费内测版隐藏套餐/额度后，这条曝光埋点也一并关闭。
   useEffect(() => {
+    if (FREE_BETA_UI) return
     if (quotaBannerReportedRef.current) return
     if (authSnapshot.state === "signed-out") return
     quotaBannerReportedRef.current = true
@@ -1157,13 +1160,15 @@ export default function Popup() {
             <button
               type="button"
               onClick={() => void openAccountSettings()}
-              title={[authSnapshot.email, t(planLabelKey(authSnapshot.plan))]
+              title={[authSnapshot.email, FREE_BETA_UI ? null : t(planLabelKey(authSnapshot.plan))]
                 .filter(Boolean)
                 .join(" · ")}
               aria-label={t("popup.account.open")}
               style={accountChipStyle}>
               <span style={avatarStyle}>{(authSnapshot.email ?? "A").trim().charAt(0)}</span>
-              <span style={planBadgeStyle}>{t(planLabelKey(authSnapshot.plan))}</span>
+              {!FREE_BETA_UI ? (
+                <span style={planBadgeStyle}>{t(planLabelKey(authSnapshot.plan))}</span>
+              ) : null}
             </button>
           ) : (
             <button
@@ -1238,7 +1243,7 @@ export default function Popup() {
               listbox 只允许选项，键盘导航会读出一堆不合法的组合 */}
           {providerMenuOpen ? (
             <div role="menu" className="aiction-popup-scroll" style={menuStyle}>
-              {officialAvailable && authSnapshot.state !== "signed-out" ? (
+              {officialAvailable && authSnapshot.state === "signed-in" ? (
                 <button
                   type="button"
                   role="menuitemradio"
@@ -1260,7 +1265,9 @@ export default function Popup() {
                         overflow: "hidden",
                         textOverflow: "ellipsis"
                       }}>
-                      {engine.kind === "official" ? engine.model : t(planLabelKey(authSnapshot.plan))}
+                      {engine.kind === "official"
+                        ? engine.model
+                        : settings?.officialModel?.trim() || DEFAULT_OFFICIAL_MODEL}
                     </span>
                   </span>
                   <span style={{ color: theme.accent.primary, display: "flex", justifyContent: "center" }}>

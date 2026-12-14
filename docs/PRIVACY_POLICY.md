@@ -64,7 +64,7 @@ Before leaving your browser, these fields are scrubbed of credentials: API keys 
 
 **Analytics Provider:** We use PostHog for anonymous usage analytics. Analytics can be disabled at any time in the extension settings.
 
-**Sign-in (separate from analytics):** Signing in is optional and is the only flow that talks to our account API. It exchanges a randomly generated device id, this extension's id, and — only after you approve the sign-in page — a session token. The token stays inside the extension's own storage (never in page scripts, never synced to your Google account), and signing out removes it from this device. Credentials are never sent to PostHog. Without signing in, every feature remains available.
+**Sign-in (separate from analytics):** Signing in is optional and is the only flow that talks to our account API. It exchanges a randomly generated device id, this extension's id, and — only after you approve the sign-in page — a session token. The token stays inside the extension's own storage (never in page scripts, never synced to your Google account), and signing out removes it from this device. Credentials are never sent to PostHog. Signing in is required for the official service; without it, all BYOK features remain available.
 
 **Subscriptions (separate from analytics):** Upgrading is handled on our website. The extension asks our API
 for a checkout link, opens it in a new tab, and then polls your own account endpoint so the new plan shows up
@@ -82,7 +82,7 @@ selected in the extension:
 - We do not see, store, or transmit your text to our servers
 - Conversations are stored only in memory and are cleared when you close the page
 
-**Official service (optional, requires signing in or running as an anonymous device)**
+**Official service (optional, requires signing in)**
 - The messages needed for the reply (your selected text plus the conversation so far, and the system
   prompt) are sent to our gateway at `api.aiction.app`, which forwards them to the underlying model
   provider and streams the reply back

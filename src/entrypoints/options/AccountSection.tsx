@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef, useState } from "react"
 import { trackEvent, usedRatioBucket } from "@/shared/analytics"
 
 import { manageSubscriptionAction, planLabelKey, subscriptionStatusKey } from "@/shared/auth/actions"
-import { OFFICIAL_AI_ENABLED, DEFAULT_OFFICIAL_MODEL } from "@/shared/auth/config"
+import { OFFICIAL_AI_ENABLED, DEFAULT_OFFICIAL_MODEL, FREE_BETA_UI } from "@/shared/auth/config"
 import type {
   AuthSignInResponse,
   AuthSignOutResponse,
@@ -142,8 +142,10 @@ export function AccountSection({ settings, saveSettingsNow }: AccountSectionProp
     }
   }
 
-  // 账号区「可见」：只有真的能看到额度（有会话且快照就绪）才上报，未登录没有额度可看
+  // 账号区「可见」：只有真的能看到额度（有会话且快照就绪）才上报，未登录没有额度可看。
+  // 免费内测版把额度 UI 整体隐藏，这条曝光埋点也随之关闭（否则分母是一堆看不到额度的人）。
   useEffect(() => {
+    if (FREE_BETA_UI) return
     if (quotaBannerReportedRef.current || loading) return
     if (snapshot.state === "signed-out") return
     quotaBannerReportedRef.current = true
@@ -247,38 +249,40 @@ export function AccountSection({ settings, saveSettingsNow }: AccountSectionProp
             <span className="opt-account-email" title={snapshot.email}>
               {snapshot.email ?? t("options.account.emailUnknown")}
             </span>
-            <span className="opt-badge">{t(planLabelKey(snapshot.plan))}</span>
+            {!FREE_BETA_UI ? <span className="opt-badge">{t(planLabelKey(snapshot.plan))}</span> : null}
             <Button variant="secondary" size="sm" onClick={() => setConfirmSignOut(true)}>
               {t("options.account.signOut")}
             </Button>
           </div>
         </SettingRow>
 
-        <SettingRow title={t("options.account.planTitle")} desc={t("options.account.planDesc")}>
-          <div className="opt-account-inline">
-            <span className="opt-account-plan">
-              <span className="opt-account-plan-name">{t(planLabelKey(snapshot.plan))}</span>
-              {entitlements ? (
-                <>
-                  <span className="opt-account-plan-status">
-                    {t(subscriptionStatusKey(entitlements.subscription.status))}
-                  </span>
-                  <span className="opt-account-plan-end">
-                    {entitlements.subscription.periodEnd
-                      ? t("options.account.planEnds", [formatDate(entitlements.subscription.periodEnd)])
-                      : t("options.account.planNoEnd")}
-                  </span>
-                </>
-              ) : null}
-            </span>
-            <Button variant="secondary" size="sm" onClick={handleManageSubscription}>
-              {manageSubscriptionAction(t).label}
-            </Button>
-          </div>
-          {entitlements?.subscription.status === "past_due" ? (
-            <Hint warning>{t("options.account.pastDueHint")}</Hint>
-          ) : null}
-        </SettingRow>
+        {!FREE_BETA_UI ? (
+          <SettingRow title={t("options.account.planTitle")} desc={t("options.account.planDesc")}>
+            <div className="opt-account-inline">
+              <span className="opt-account-plan">
+                <span className="opt-account-plan-name">{t(planLabelKey(snapshot.plan))}</span>
+                {entitlements ? (
+                  <>
+                    <span className="opt-account-plan-status">
+                      {t(subscriptionStatusKey(entitlements.subscription.status))}
+                    </span>
+                    <span className="opt-account-plan-end">
+                      {entitlements.subscription.periodEnd
+                        ? t("options.account.planEnds", [formatDate(entitlements.subscription.periodEnd)])
+                        : t("options.account.planNoEnd")}
+                    </span>
+                  </>
+                ) : null}
+              </span>
+              <Button variant="secondary" size="sm" onClick={handleManageSubscription}>
+                {manageSubscriptionAction(t).label}
+              </Button>
+            </div>
+            {entitlements?.subscription.status === "past_due" ? (
+              <Hint warning>{t("options.account.pastDueHint")}</Hint>
+            ) : null}
+          </SettingRow>
+        ) : null}
       </>
     )
   }
@@ -293,7 +297,8 @@ export function AccountSection({ settings, saveSettingsNow }: AccountSectionProp
    * 所以 M1 只渲染只读的真实引擎，接线后（常量置 true）自动恢复为分段控件。
    */
   const activeByok = getActiveProvider(settings)
-  const officialReady = signedIn || snapshot.state === "anonymous"
+  // 免费内测版：官方服务只对登录用户开放（匿名快照不再自动切官方网关）。
+  const officialReady = signedIn
   const engineValue: EngineChoice =
     resolveActiveProvider(settings, snapshot)?.kind === "official" ? "official" : "byok"
 
@@ -340,7 +345,7 @@ export function AccountSection({ settings, saveSettingsNow }: AccountSectionProp
    * 客户端不写死模型名，也不自己算「哪个档能用哪个模型」（那份推导只能出现在一处）。
    */
   const modelRow =
-    OFFICIAL_AI_ENABLED && hasPrincipal ? (
+    OFFICIAL_AI_ENABLED && signedIn ? (
       <OfficialModelRow
         value={settings.officialModel}
         plan={snapshot.plan}
@@ -361,7 +366,7 @@ export function AccountSection({ settings, saveSettingsNow }: AccountSectionProp
       <SectionCard title={t("options.account.cardTitle")} description={t("options.account.cardDesc")}>
         <FieldGroup>
           {renderStatus()}
-          {hasPrincipal ? (
+          {!FREE_BETA_UI && hasPrincipal ? (
             <UsageRow
               percent={snapshot.quota ? Math.round(snapshot.quota.usedRatio * 100) : null}
               resetAt={snapshot.quota?.resetAt ? formatDate(snapshot.quota.resetAt) : null}
@@ -373,7 +378,7 @@ export function AccountSection({ settings, saveSettingsNow }: AccountSectionProp
         </FieldGroup>
       </SectionCard>
 
-      {hasPrincipal ? (
+      {!FREE_BETA_UI && hasPrincipal ? (
         <SubscriptionCard
           plan={snapshot.plan}
           signedIn={signedIn}
@@ -383,7 +388,7 @@ export function AccountSection({ settings, saveSettingsNow }: AccountSectionProp
         />
       ) : null}
 
-      <UsageTrendCard enabled={hasPrincipal} />
+      {!FREE_BETA_UI ? <UsageTrendCard enabled={hasPrincipal} /> : null}
 
       {confirmSignOut ? (
         <ConfirmDialog

@@ -20,8 +20,8 @@
 
 | 语言 | 文案 | 字符 |
 |------|------|------|
-| English | `Select text to explain, summarize, translate or chat with actions you define. Your API key or our official service. Reads PDFs.` | 127 |
-| 中文 | `在任意网页划词，一键解释、总结、翻译或追问，动作与提示词完全自定义。免注册即可用官方服务，也可用自己的 API Key。含 PDF 阅读器。` | 70 |
+| English | `Select text to explain, summarize, translate or chat. Sign in for our official service, or use your own API key. Reads PDFs.` | 124 |
+| 中文 | `在任意网页划词，一键解释、总结、翻译或追问，动作与提示词完全自定义。登录后可用官方服务，也可用自己的 API Key。含 PDF 阅读器。` | 69 |
 
 > ⚠️ 2025-02 拒审（Yellow Argon / 关键字垃圾内容）后已移除短描述里的第三方厂商名。
 > 旧版中文短描述列举了四家厂商名（如「直连 A/B/C/D」），**不要回退**，详见 §6。
@@ -48,7 +48,7 @@ Most text-selection tools give you fixed buttons. In AIction every button is a p
 Two actions are built in: Explain, and Translate with automatic Chinese ↔ English direction.
 
 ▸ TWO ENGINES
-Official service: works without an account and without any setup. Signing in raises the quota and keeps the same account across devices. Both are one switch apart in the settings, and quota numbers are always shown in the extension, never invented here.
+Official service: sign in and use the built-in models without an API key or any setup. The same account works across devices. Both engines are one switch apart in the settings.
 
 Bring your own model: AIction also talks to a service you already have. Any endpoint that follows the OpenAI chat completions format works — a mainstream API provider, an aggregator, or a gateway you host yourself. Enter the base URL, key and model name once, then switch between saved providers from the toolbar popup without leaving the page.
 
@@ -66,7 +66,7 @@ Open a PDF with AIction and selection, actions and chat work inside the document
 
 ▸ PRIVACY
 With your own API key, the selected text, page content and AI replies travel directly from your browser to the endpoint you configure — they never reach our servers, and we never see your key.
-With the official service, the same content goes to our gateway (api.aiction.app) and is forwarded to the model provider that answers it. Usage is counted in tokens for your quota; message content is not used for analytics. Switch engines at any time.
+With the official service, the same content goes to our gateway (api.aiction.app) and is forwarded to the model provider that answers it. Usage is counted to keep the service healthy; message content is not used for analytics. Switch engines at any time.
 We collect only anonymous usage statistics (feature counts, response latency) to improve the extension. You can turn this off at Settings → About.
 
 ▸ OPEN SOURCE
@@ -80,7 +80,7 @@ Contact: support@aiction.app
 ```
 在任意网页选中一段文字，工具栏会立刻浮现。选一个动作，看 AI 流式作答，然后在浮动面板里继续追问。
 
-不需要注册账号：直接可用官方服务，也可以填你自己已有的 API Key 与模型 —— 你的端点、你的账单。
+登录后即可使用官方服务，也可以填你自己已有的 API Key 与模型 —— 你的端点、你的账单。
 
 ▸ 怎么用
 1. 在网页上选中文字。
@@ -92,7 +92,7 @@ Contact: support@aiction.app
 内置两个动作：解释，以及中英互译（按原文主体语言自动判定方向）。
 
 ▸ 两种引擎
-官方服务：免注册、零配置即可对话；登录后额度更高，且同一账号可在多台设备复用。两种引擎在设置里一键切换，额度数字始终由服务端下发，不在文案里写死。
+官方服务：登录后零配置即可对话，无需自备 API Key；同一账号可在多台设备复用。两种引擎在设置里一键切换。
 
 用你自己的模型：AIction 也支持调用你自己已有的 AI 服务。任何遵循 OpenAI chat completions 格式的端点都能用 —— 你订阅的服务商、聚合 API，或自建网关。填入地址、密钥与模型名即可，之后在工具栏弹窗里随时切换，不必离开当前页面。
 
@@ -110,7 +110,7 @@ Contact: support@aiction.app
 
 ▸ 隐私
 使用自己的 API Key 时，选中文字、页面内容与 AI 回复直接从浏览器发往你自己配置的端点，不经过我们的服务器，我们也拿不到你的 Key。
-使用官方服务时，同样的内容会发往我们的网关（api.aiction.app），再由网关转发给作答的模型服务商；用量按 token 计入你的额度，消息内容不用于产品分析。随时可切回自己的 Key。
+使用官方服务时，同样的内容会发往我们的网关（api.aiction.app），再由网关转发给作答的模型服务商；网关会记录用量以保障服务稳定，消息内容不用于产品分析。随时可切回自己的 Key。
 我们只收集匿名的使用统计（功能使用次数、响应耗时）来改进产品，可在「设置 → 关于」里随时关闭。
 
 ▸ 开源
@@ -142,10 +142,10 @@ https://github.com/lerixhe/aiction-browser
 |------|--------------------------|
 | `storage` | 保存设置、动作模板与登录会话（凭据只留在本机，不同步） |
 | `contextMenus` | PDF 页右键「用 AIction 打开」 |
-| `identity` | **仅用于打开官方账号的登录页**。扩展不读取浏览器身份、不发起 OAuth 之外的任何登录请求；登录完全可选，不出让任何现有功能 |
+| `identity` | **仅用于打开官方账号的登录页**。扩展不读取浏览器身份、不发起 OAuth 之外的任何登录请求；登录只影响官方服务，不登录仍可使用自己的 API Key |
 | `<all_urls>` | 划词工具栏需要注入到用户浏览的任意页面；不对页面内容做后台采集 |
 
-> 若商店因 `identity` 追问，优先用上表措辞，并强调「可选」与「无登录仍可用」。
+> 若商店因 `identity` 追问，优先用上表措辞，并强调「登录只影响官方服务；不登录仍可用 BYOK」。
 > 回滚手段：`shared/auth/config.ts` 的 `OFFICIAL_AUTH_ENABLED` 置 false 发一个小版本即可关掉全部登录入口。
 
 ### 4.2 商店描述的版本对应关系
@@ -162,6 +162,9 @@ https://github.com/lerixhe/aiction-browser
 | 「无需注册即可使用」 | 仍然成立（匿名也有官方额度），但要写清 BYOK 与官方两条路都在 |
 | 「选文不经过我们的服务器」 | 加前提：「**用自己的 Key 时**」不过我们的服务器；官方服务会把内容发往网关 |
 | 短描述里的「Bring your own API key」 | 不再是唯一形态，改为「Your API key or our official service」 |
+
+**0.7（免费内测）**：官方服务改为**登录后可用**；扩展不再展示套餐、额度、订阅与升级入口。
+短描述与详细描述已改为「登录后可用官方服务」，BYOK 链路不变。
 
 同步落点（改一处必须改全部，逐字符一致）：
 

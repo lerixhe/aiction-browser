@@ -58,9 +58,10 @@ describe("resolveActiveProvider", () => {
     expect(provider).toMatchObject({ id: OFFICIAL_PROVIDER_ID, kind: "official", apiKey: "" })
   })
 
-  it("链路接线后：匿名（已领 device token）也走官方服务", () => {
+  it("免费内测：匿名（已领 device token）也不走官方服务，只有登录用户才走", () => {
     expect(resolveActiveProvider(settingsWith(), snapshotOf("anonymous"), { officialEnabled: true })).toMatchObject({
-      kind: "official"
+      id: "byok-1",
+      kind: "byok"
     })
   })
 

@@ -120,6 +120,18 @@ export const OFFICIAL_AUTH_ENABLED = true
  */
 export const OFFICIAL_AI_ENABLED = true
 
+/**
+ * 免费内测隐藏层（0.7）：
+ *
+ * - true：不渲染套餐、额度、订阅、用量趋势与升级/账单 CTA；
+ * - false：恢复账号页 / 工具栏弹窗的套餐、额度、订阅与用量趋势 UI。
+ *   对话面板的额度耗尽 CTA 已按免费内测口径移除（恢复收费时需一并加回）。
+ *
+ * 与 `OFFICIAL_AI_ENABLED` 分开：后者是「官方链路是否接线」，这里是
+ * 「收费相关界面是否对用户可见」。免费期内测结束、准备上线套餐时改回 false 即可。
+ */
+export const FREE_BETA_UI = true
+
 /** 官网路由（`actions.ts` 与 `pkce.ts` 共用） */
 export const WEB_ROUTES = {
   login: "/login",

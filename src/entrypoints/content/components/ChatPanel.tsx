@@ -21,7 +21,7 @@ import { copyText } from "@/shared/clipboard"
 import { trackEvent, type AnalyticsSource } from "@/shared/analytics"
 import { useI18n } from "@/shared/i18n/context"
 import { toSingleLine } from "@/entrypoints/content/utils/reasoningText"
-import { logInAction, upgradeAction } from "@/shared/auth/actions"
+import { logInAction } from "@/shared/auth/actions"
 import { MESSAGE_TYPES } from "@/shared/constants"
 import type { ChatErrorCode } from "@/shared/errors"
 import type { ChatMessage, ChatRequestState } from "@/shared/types"
@@ -1116,30 +1116,17 @@ export default function ChatPanel({
   const sendDisabled = isStreaming || !input.trim()
 
   /**
-   * 失败态 CTA：只有两类归因值得把用户带走。
-   * - 需要登录（`no_api_key` / `auth`）→ 打开设置页的账号分区
-   * - 额度耗尽（`quota_exceeded`，M2 才会触发）→ 打开定价页
+   * 失败态 CTA：只有「需要登录」这一类值得把用户带走。
+   *
+   * 免费内测版刻意不给额度耗尽的 CTA：402 会以一条普通助手回答的形式出现
+   * （「今日达到限额，请明天再来」），不把用户带去定价/升级页。
    * 其余失败（超时 / 网络 / 端点错误）留在原地，用户重试即可——不要把所有失败都变成推销。
    */
   const failureAction = useMemo(() => {
     if (requestState !== "failed" || !failureCode) return null
-    if (failureCode === "quota_exceeded") return upgradeAction(t)
     if (failureCode === "no_api_key" || failureCode === "auth") return logInAction(t)
     return null
   }, [requestState, failureCode, t])
-
-  // 失败态 CTA「被看到」：面板侧只拿得到失败归因，plan / 额度填 unknown（不猜）
-  const quotaBannerReportedRef = useRef(false)
-  useEffect(() => {
-    if (!failureAction || quotaBannerReportedRef.current) return
-    quotaBannerReportedRef.current = true
-    void trackEvent("quota_banner_shown", {
-      plan: "unknown",
-      used_ratio_bucket: "unknown",
-      surface: "panel",
-      source
-    })
-  }, [failureAction, source])
 
   const handleFailureAction = useCallback(() => {
     if (!failureAction) return
