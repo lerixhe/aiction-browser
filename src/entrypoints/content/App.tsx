@@ -11,7 +11,7 @@ import { useToolbarState } from "@/entrypoints/content/hooks/useToolbarState"
 import { initContentScriptAnalytics, trackEvent, trackFirstTimeEvent } from "@/shared/analytics"
 import { isBuiltinActionId } from "@/shared/defaults"
 import { copyTextFallback } from "@/shared/clipboard"
-import { isOpenChatRequest } from "@/shared/messaging"
+import { isOpenChatRequest, type OpenChatResponse } from "@/shared/messaging"
 import { resolveActionTemplate, formatFreeInputPrompt } from "@/shared/prompt"
 import { getSettings } from "@/shared/storage"
 import type { SelectionAnchor, SelectionContext, QuickAction } from "@/shared/types"
@@ -247,7 +247,7 @@ export default function App() {
       }
       handleOpenChatRef.current()
       // 同步应答：Popup 收到后立即关闭自己，把系统焦点还给页面
-      sendResponse({ ok: true })
+      sendResponse({ ok: true } satisfies OpenChatResponse)
       return false
     }
 

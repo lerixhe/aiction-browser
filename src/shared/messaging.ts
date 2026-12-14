@@ -13,6 +13,11 @@ export interface OpenChatRequest {
   type: typeof MESSAGE_TYPES.OPEN_CHAT
 }
 
+/** content script 收到请求后的同步应答：Popup 只有拿到它才认为面板已打开 */
+export interface OpenChatResponse {
+  ok: true
+}
+
 export function isOpenChatRequest(message: unknown): message is OpenChatRequest {
   return (message as OpenChatRequest | null)?.type === MESSAGE_TYPES.OPEN_CHAT
 }
@@ -21,13 +26,22 @@ export function isOpenChatRequest(message: unknown): message is OpenChatRequest 
  * 向当前活动标签页的 content script 发送「在当前页面提问」。
  * 页面没有可用的 content script（chrome://、扩展商店、页面未刷新等）时抛错，
  * 由调用方（Popup）显式提示——不静默失败。
+ *
+ * ⚠️ 不能只看 `sendMessage` 是否 reject：扩展页面（例如设置页）里的 `runtime.onMessage`
+ * 监听器也会收到该消息（返回 false / 不响应），`tabs.sendMessage` 会以 `undefined` resolve，
+ * 看起来像成功；Popup 随之关闭但面板不会出现。必须校验 content script 的同步应答。
  */
 export async function requestOpenChatInActiveTab(): Promise<void> {
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true })
   if (!tab?.id) {
     throw new Error("NO_ACTIVE_TAB")
   }
-  await chrome.tabs.sendMessage(tab.id, { type: MESSAGE_TYPES.OPEN_CHAT } satisfies OpenChatRequest)
+  const response = (await chrome.tabs.sendMessage(tab.id, {
+    type: MESSAGE_TYPES.OPEN_CHAT
+  } satisfies OpenChatRequest)) as OpenChatResponse | undefined
+  if (response?.ok !== true) {
+    throw new Error("OPEN_CHAT_UNSUPPORTED")
+  }
 }
 
 interface StreamChatOptions {

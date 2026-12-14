@@ -87,8 +87,10 @@ AI 调用统一走 Vercel AI SDK：`shared/model-provider.ts` 按 provider 的 `
 通信方式：
 - **流式**：content 用 `chrome.runtime.connect` 开 `AICTION_STREAM` port，background `streamText()` 逐事件 postMessage。
 - **非流式**（测 API、拉模型列表）：`sendMessage` + `sendResponse`。
-- **Popup → content**：`chrome.tabs.sendMessage` 发 `AICTION_OPEN_CHAT`，content 同步应答（Popup 收到即关自己，把系统焦点还给页面）。
-  该路径**不经 background**；页面没有可用 content script 时必须 reject，由 Popup 显式提示而非静默失败。
+- **Popup → content**：`chrome.tabs.sendMessage` 发 `AICTION_OPEN_CHAT`，content 同步应答 `{ ok: true }`（Popup 收到即关自己，把系统焦点还给页面）。
+  该路径**不经 background**；页面没有可用 content script 时必须提示而非静默失败。**必须校验应答 `ok === true`**：
+  扩展页面（如设置页）里的 `runtime.onMessage` 监听器也会收到消息但不响应，`tabs.sendMessage` 会以 `undefined` resolve，
+  只看 reject 会让 Popup 误判成功并静默关闭（面板不出现）。
 - **content → 引擎**：面板头部要显示「实际在用哪个引擎」，走 `AICTION_ENGINE_REQUEST` 由 background 回答
   （官方 provider 是运行时构造的，内容脚本按本地设置自己算只会得到 BYOK 的模型名）。
   同理 `AICTION_CHAT_STREAM_START` 的 `started` 事件会回传 provider 身份（kind / name / model）。
