@@ -485,3 +485,42 @@ rg -n '"zh_CN"|"en"|zh-CN' src --glob '!src/shared/i18n/**' \
 | 改 `SelectField` 破坏设置页布局 | 遵循 `docs/OPTIONS_UI.md` 行式布局，语言行结构不变（标题 + 描述 + 右侧控件）；控件宽度按 `opt-select` 既有规范 |
 | 「刷新后语言被重置」回归（#3 那处最隐蔽） | 显式人工验证 + `check-i18n` 里断言 `normalizeSettings` 对每个受支持 id 往返保持 |
 | 字典合并兜底掩盖漏翻 | 兜底只在 P5 与键集校验（编译期）同时存在时才启用 |
+
+---
+
+## 13. 为什么扩展页面显式声明「不可翻译」
+
+**现象**：设置页（`chrome-extension://<id>/options.html`）文案已经是中文（`settings.language`
+渲染结果），Chrome 仍弹「此页面为英语，是否翻译成中文？」的提示条（Chrome 159 实测）。
+
+**两处改动，各管一件事，不要合并**：
+
+1. **静态信号（关掉提示条）**——三个 entrypoint 的 `index.html`：
+
+   ```html
+   <html lang="en" translate="no">
+     <head>
+       <meta name="google" content="notranslate" />
+   ```
+
+   `<meta name="google" content="notranslate">` 由 Chrome 在**解析 HTML 阶段**读取
+   （renderer 侧 `TranslateHelper`），不依赖脚本执行、不依赖 CLD 判定时机；`translate="no"`
+   是同一语义的 HTML 标准属性，一并写上。**只有当 `<html lang>` 的运行时回写不够用时才需要它**
+   ——实测单靠改 `lang` 仍会弹，所以两个信号都要。
+
+2. **运行时正确性（a11y / 朗读 / 字体回退）**——`src/shared/i18n/context.tsx` 的 `I18nProvider`：
+   把生效 locale 以 **BCP-47 标签**（`zh-CN`，注意不是内部 id `zh_CN`）回写到
+   `document.documentElement.lang`，语言一变（含「跟随浏览器」解析结果变化）就同步。
+
+**两条边界**：
+
+- 内容脚本（`src/entrypoints/content/`）注入在**别人的页面**上，绝对不能改宿主的 `lang`，
+  也不继承 `notranslate`——宿主页该不该被翻译不是我们说了算。`I18nProvider` 里用
+  `isExtensionPage()`（只认 `*-extension:` scheme）把两者隔开。
+- 这份 UI 自带 7 种语言，机器翻译它没有意义；`notranslate` **不影响**用户手动「翻译成…」
+  之外的任何能力，也不影响朗读（`lang` 仍然是对的）。
+
+**回归验证**（改 entrypoint HTML 或 i18n provider 后必做）：重载扩展 → 关掉旧设置页标签 →
+重开 → ① 不再出现翻译提示条；② DevTools 里
+`document.documentElement.lang` 为 `zh-CN`、`document.documentElement.translate` 为 `"no"`、
+`document.querySelector('meta[name=google]').content` 为 `notranslate`。
