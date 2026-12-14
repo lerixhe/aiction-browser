@@ -1,5 +1,5 @@
 /**
- * PKCE 与授权 URL（SPEC §6.2 / §12.1）。
+ * PKCE 与授权 URL（SPEC §6.2 / §11）。
  *
  * 最关键的一条是 **RFC 7636 附录 B 的测试向量**：它同时钉住「SHA-256 → base64url 无 padding」
  * 这两个容易各错一半的地方（多一个 `=` 或换了 base64 标准，服务端 PKCE 校验就永远过不了）。
@@ -35,7 +35,7 @@ describe("randomToken", () => {
     }
   })
 
-  /** SPEC §12.1 U1：`randomToken(32)` × 100 长度 43、字符集合规、100 次互不相同 */
+  /** SPEC §11 U1：`randomToken(32)` × 100 长度 43、字符集合规、100 次互不相同 */
   it("100 次调用互不相同（熵来源是 crypto，不是 Math.random）", () => {
     const seen = new Set<string>()
     for (let index = 0; index < 100; index += 1) {

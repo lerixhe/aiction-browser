@@ -42,8 +42,8 @@ AI 调用统一走 Vercel AI SDK：`shared/model-provider.ts` 按 provider 的 `
 | PostHog 埋点 | `docs/ANALYTICS.md` §2 事件清单 + §8 变更记录；必要时 `docs/PRIVACY_POLICY.md` 与 `about.telemetryDesc` 文案 |
 | 素材工具 | `docs/TOOLING.md`（§1 工具矩阵、§3 已知未修问题、§6 变更记录） |
 | 界面语言 | 见下文「i18n」三处改动 |
-| 账号 / 登录（`src/shared/auth/**`、`ProviderConfig.kind`） | 先读 `.private-docs/LOGIN_IMPL_SPEC.md`；动了 auth 模块导出面要同步 `scripts/check-auth-boundary.ts` 的白名单 |
-| 订阅 / 套餐 / 官方模型（`shared/auth/{meta,models,usage,billing,official-model,upgrade-watch}.ts`） | 同上，见 SPEC §19；**价目与额度数值只来自服务端下发，仓库里不写定价**；模型 id 只认 `/v1/models` |
+| 账号 / 登录（`src/shared/auth/**`、`ProviderConfig.kind`） | 先读私有后端仓库的 `docs/LOGIN_IMPL_SPEC.md`（as-built 规格，不在本仓库）与 `docs/AUTH_PRIMER.md`；动了 auth 模块导出面要同步 `scripts/check-auth-boundary.ts` 的白名单 |
+| 订阅 / 套餐 / 官方模型（`shared/auth/{meta,models,usage,billing,official-model,upgrade-watch}.ts`） | 同上，见 SPEC §17.2「评审沉淀的纪律」；**价目与额度数值只来自服务端下发，仓库里不写定价**；模型 id 只认 `/v1/models` |
 
 素材纪律：`scripts/` 下已有一整套生成上架素材与设计预览的工具，**不要重复造轮子**；
 改 UI / 图标 / 文案后先查 `docs/TOOLING.md` §4「什么情况下要跑哪个工具」；
@@ -52,8 +52,8 @@ AI 调用统一走 Vercel AI SDK：`shared/model-provider.ts` 按 provider 的 `
 
 ## 仓库边界（公开 / 私有）
 
-本仓库是**公开仓库**（GPL v3，带 Chrome Web Store 入口）。下列内容一律不进仓库，放 `.private-docs/`
-（已在 `.gitignore`）：
+本仓库是**公开仓库**（GPL v3，带 Chrome Web Store 入口）。下列内容一律不进仓库，放私有后端仓库
+`aiction-api/docs/`（本仓库不再有 `.private-docs/`）：
 
 - 定价、套餐档位、各级额度数值、额度重置周期
 - 风控阈值：匿名额度、IP / 设备限流、宽限期、重试与撤销策略

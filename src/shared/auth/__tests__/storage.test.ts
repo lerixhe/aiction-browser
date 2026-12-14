@@ -1,5 +1,5 @@
 /**
- * 认证存储的落地规则（SPEC §4 / §12.1 U-存储 系列）。
+ * 认证存储的落地规则（SPEC §4 / §11 U-存储 系列）。
  *
  * 重点断言三件事：
  * 1. **分层**：access token 进 `storage.session`，refresh token 进 `storage.local`；

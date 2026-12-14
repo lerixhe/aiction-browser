@@ -1,7 +1,7 @@
 /**
  * 登录与权益的共享类型（`OFFICIAL_API_CONTRACT.md` §8 的客户端映射）。
  *
- * 分层约定（见 `.private-docs/LOGIN_IMPL_SPEC.md` §1「术语与不变量」）：
+ * 分层约定（见私有后端仓库 `docs/LOGIN_IMPL_SPEC.md` §1「术语与不变量」）：
  * - **内核态**：凭证与会话（`AuthSession`）。只在 background 读写，凭据永不离开 background。
  * - **快照态**：`AuthSnapshot`。跨上下文分发的只读视图，**禁止出现任何 token 字段**
  *   （含 `access` / `refresh` / `token` 字样，单测会断言键集）。
