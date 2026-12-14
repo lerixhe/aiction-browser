@@ -36,7 +36,7 @@ Chrome Web Store 的详细描述是**纯文本渲染**，不支持 Markdown / HT
 ```
 Select text on any page and a small toolbar appears. Pick an action, watch the answer stream in, then keep asking in a floating chat panel.
 
-No sign-up required. Use the official service right away, or plug in the API key and model you already pay for — your endpoint, your bill.
+Sign in and use the official service right away, or plug in the API key and model you already pay for — your endpoint, your bill.
 
 ▸ HOW IT WORKS
 1. Select text on a page.
@@ -126,15 +126,15 @@ https://github.com/lerixhe/aiction-browser
 | 可以写 | 不能写 |
 |--------|--------|
 | 「用自己的 Key 时，选文不经过我们的服务器」「直连你自己配置的端点」（**必须带上「用自己的 Key 时」这个前提**：官方服务会把内容发往我们的网关） | 「不收集任何数据」「零遥测」「完全离线」「本地运行」「内容永不离开浏览器」 |
-| 「无需注册即可使用」（账号是可选的，不登录也能用现有全部功能） | 「输入永不离开浏览器」（有发往用户自己端点的请求，表述易被误解） |
+| 「用自己的 Key 即可使用，无需注册」（登录只影响官方服务，BYOK 链路不需要账号） | 「无需注册即可使用官方服务」（0.7 起官方引擎要求登录）；「输入永不离开浏览器」（有发往用户自己端点的请求，表述易被误解） |
 | 用协议级表述说明兼容性：「任意 OpenAI chat completions 格式的端点」「你订阅的服务商 / 聚合 API / 自建网关」（协议名与技术格式不属于商标堆砌） | **名称 / 短描述 / 详细描述里罗列第三方厂商名**（OpenAI、Claude、Gemini、DeepSeek、OpenRouter …）——Google 直接判 keyword stuffing，见 §6 |
 | 「同一页面可同时开多个面板」等可验证的功能陈述 | 排名 / 绝对化宣称（"best"、"No.1"、"最强大的"）、"绕过付费墙"类表述 |
 
 补充：
 - 遥测默认开启，任何隐私表述都必须保留「可关闭」的口径，与 PRIVACY_POLICY 的 PostHog 章节一致。
 - 若今后新增 / 删除功能，先改本文件，再同步 `messages.json`，最后核对 `OPTIONS_UI` 的 About 文案。
-- **「没有账号体系」这类表述已过期**（M1 起有可选的账号登录）。准确说法是「无需注册即可使用」——
-  账号是可选的，不登录时能力不变、数据流向不变。
+- **「无需注册即可使用」已是过期口径**：0.7 免费内测起官方引擎要登录（`officialSignInRequired`），
+  不登录时只剩 BYOK 可用。准确说法是「用自己的 API Key 无需注册；官方服务登录后可用」。
 
 ### 4.1 权限说明（审核问询时用）
 
@@ -159,7 +159,7 @@ https://github.com/lerixhe/aiction-browser
 
 | 必须改的表述 | 改法 |
 |---|---|
-| 「无需注册即可使用」 | 仍然成立（匿名也有官方额度），但要写清 BYOK 与官方两条路都在 |
+| 「无需注册即可使用」 | M2 时写成「匿名也有官方额度」；**0.7 起官方引擎要求登录，这条已作废**，改为「用自己的 Key 无需注册；官方服务登录后可用」 |
 | 「选文不经过我们的服务器」 | 加前提：「**用自己的 Key 时**」不过我们的服务器；官方服务会把内容发往网关 |
 | 短描述里的「Bring your own API key」 | 不再是唯一形态，改为「Your API key or our official service」 |
 

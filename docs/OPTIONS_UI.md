@@ -3,11 +3,11 @@
 > **本文档是长期维护文档，不是一次性梳理。**
 > 改动 `src/entrypoints/options/` 下任何 UI 之前先读本文；新增设置项、新增卡片必须遵守本文的判定标准与检查清单。
 >
-> **0.7 免费内测**：`src/shared/auth/config.ts` 的 `FREE_BETA_UI = true` 时，账号分区不渲染套餐、用量、订阅方案与用量趋势卡，只保留登录/登出、AI 引擎与官方模型；本文其余部分描述的是 `FREE_BETA_UI = false` 的完整形态。
+> **免费内测（下一版 0.7）**：`src/shared/auth/config.ts` 的 `FREE_BETA_UI = true` 时，账号分区不渲染套餐、用量、订阅方案与用量趋势卡，只保留登录/登出、AI 引擎与官方模型；本文其余部分描述的是 `FREE_BETA_UI = false` 的完整形态。
 
 | 项目 | 值 |
 |------|-----|
-| 最后更新 | 2026-10-19（对照 `package.json` version `0.3.0`） |
+| 最后更新 | 2026-12-14（对照 `package.json` version `0.7.0`（未发版）；免费内测隐藏层见文首说明） |
 | 适用范围 | `src/entrypoints/options/`（设置页）；`popup` 与内容脚本**不适用**（见 §8） |
 | 设计状态 | **已实现**（原型见 `docs/images/options-ui/`；实施偏差见 §9） |
 | 相关代码 | `OptionsPage.tsx`、`ui/`（组件层）、`hooks/draft.ts`（草稿钩子）、`AppearanceSection.tsx`、`QuickActionsCard.tsx`、`CustomActionsCard.tsx`、`SystemPromptSection.tsx`、`BackupSection.tsx`、`AboutSection.tsx`、`Provider{List,Editor,SelectModal}.tsx`、`ModelPicker.tsx`、`ModelParamsEditor.tsx`、`ConfirmDialog.tsx`、`useProviderManager.ts`、`src/shared/ui/{tokens,styles,theme}.ts` |
@@ -63,7 +63,8 @@
 1. **下拉框（`select`）归草稿**。它与数值输入同属"配置值"，若按控件类型切开（select 即时、number 草稿），模型参数区会一半即时一半要保存，用户无法理解。判定依据是本行的语义（它在"配置表单"里），不是它长得像按钮。
 2. **按钮不一定是即时操作**。系统提示词的占位符 chips 是按钮，但它只改草稿 → 属于草稿操作。
 3. **控件形态看选项数量，不看语义**。即时项也不一定用分段：`SegmentedControl` 是等宽按钮，3–4 项正好；
-   界面语言有「自动 + 10 个 locale」共 11 项，等宽分段在 360px 侧栏里必然溢出，因此改用 `SelectField`
+   界面语言是「自动 + 当前 locale 清单」的下拉（清单来自 `src/shared/i18n/registry.ts`，当前 7 个 locale），
+   等宽分段在 360px 侧栏里必然溢出，因此改用 `SelectField`
    （原生下拉）。判定不变（仍是即时保存），只是控件形态随数据量选择。
 
 ### 2.4 保存条
@@ -137,7 +138,7 @@
 | `SettingRow` | 行式布局单元：`title` / `desc` / `control` / `width?: "fixed" \| "narrow" \| "wide"` |
 | `SaveBar` | 保存条（`dirty` / `onSave` / `onDiscard` / `aria-live`） |
 | `Button` | `variant: primary \| secondary \| ghost \| danger` × `size: sm \| md` |
-| `SegmentedControl` | 少量固定互斥项（外观页**主题**：跟随系统/浅色/深色）。选项来自数据或会随语种增长的（界面语言：自动 + 10 个 locale）改用 `SelectField` 下拉，见 §2.3 细则 3 |
+| `SegmentedControl` | 少量固定互斥项（外观页**主题**：跟随系统/浅色/深色）。选项来自数据或会随语种增长的（界面语言：自动 + 各 locale）改用 `SelectField` 下拉，见 §2.3 细则 3 |
 | `TextField` / `NumberField` / `SelectField` / `TextArea` | 统一控件外观（可见描边 + 白底 + focus ring），修复"浅色下看不出输入框边界" |
 | `FieldGroup` / `DangerZone` / `EmptyState` / `Skeleton` / `Chip` | 结构件 |
 
@@ -225,16 +226,19 @@
 
 | 日期 | 变更 | 说明 |
 |------|------|------|
+| 2026-12-14 | 免费内测隐藏层（`FREE_BETA_UI`） | `src/shared/auth/config.ts` 的 `FREE_BETA_UI = true` 时，账号分区只保留登录/登出、AI 引擎、官方模型；套餐徽标、额度条、订阅方案卡、用量趋势卡与 popup 额度百分比一律不渲染，`quota_banner_shown` 曝光埋点同步关闭（否则分母全是看不到额度的人）。改回 `false` 即恢复本文描述的完整形态。 |
+| 2026-12-14 | 账号行显示完整邮箱；官方引擎仅登录可用 | 邮箱取消打码；`officialReady = signedIn`——未登录时点「官方服务」拉起登录，不再静默回退到 BYOK 显示另一套实际流向。 |
+| 2026-10-24 | 账号分区新增两张卡与官方模型选择（M3） | ① 新增「订阅方案」卡（`SubscriptionCard.tsx`）：套餐表由 `/v1/meta.plans` 驱动（**价格与额度只来自服务端**：公开仓库里不写价目表，解析层还会丢掉 0 价档与未知档位）、月付 / 年付分段切换、「选择」→ `CHECKOUT_REQUEST`（由 background 创建会话并打开结算页，扩展内不内嵌支付）、点完在本卡里跑 3s × 100 的 `/v1/me` 轮询（契约 §7.1），档位一变即停并提示「套餐已更新」；降档 / 改卡 / 取消一律落客户门户。② 新增「用量趋势」卡（`UsageTrendCard.tsx`）：内联 SVG 双折线（输入 / 输出），不引图表库；只展示，不参与放行。③ 账号卡新增「官方模型」行：白名单来自 `/v1/models`（background 已按当前档位过滤），写 `settings.officialModel`。④ 「管理订阅」改走 `BILLING_PORTAL_REQUEST`（`manage_url` 优先、否则 `POST /v1/billing/portal`），UI 不再持有外链拼接与 `chrome.tabs` 调用。**全部为即时项（无保存条、不参与 ⌘S）**；7 语言新增 28 个 key；埋点新增 `checkout_started` / `subscription_activated`（见 `docs/ANALYTICS.md` §2.11） |
+| 2026-10-24 | 账号页「权益 → 快照」同步（M3） | `ENTITLEMENTS_REQUEST` 成功后 background **同时重建并广播快照**，响应里一并带回 `snapshot`。原先权益只更新账号页局部状态，导致同一页面上「到期日（读权益）」与「用量条（读快照）」来自两个不同时刻，Popup 的额度条也不会跟着结算结果变化 |
+| 2026-10-24 | 账号分区接线官方引擎（M2） | ① `OFFICIAL_AI_ENABLED` 置 true → 引擎行恢复为**可用的分段控件**（官方服务 / 我的 API Key）；未登录点「官方服务」直接拉起登录。② **本周期用量行对匿名主体也显示**：匿名用户同样有官方额度（`/v1/me` 现在支持 device token），这是新用户零配置看到自己额度的唯一入口；权益请求的依赖从 `signedIn` 换成 `hasPrincipal`（`state !== "signed-out"`）。③ 套餐名文案改用 `PLAN_KEYS` 显式映射（与 §7 第 8 条同一理由，动态键 `plan.${plan}` 已移除）。**布局、保存模型、头部尺寸与埋点均未变** |
+| 2026-10-22 | 新增「账号」分区（登录功能 M1） | `AccountSection.tsx` 三态（骨架 / 未登录 / 已登录）+ 当前套餐 + 本周期用量 + AI 引擎切换；`SECTION_KEYS` 在 `connection` **之前**插入 `account`（图标 `tabler:user-circle`，`#account` 深链直达）；全部是**即时项**，因此无保存条、不参与 ⌘S；登录态/权益通过 `useAuthSnapshot()` + `ENTITLEMENTS_REQUEST` 读取，**loading 不画成未登录**、`/v1/me` 失败时不谎报「无订阅」、`past_due` 给「管理订阅」而非「升级」；7 语言新增 44 个 key；埋点零增删（`quota_banner_shown` 留到 T6） |
+| 2026-10-22 | 账号分区评审修复（M1） | ① 引擎行在 `OFFICIAL_AI_ENABLED === false`（M1）时**只渲染只读的真实引擎**，不渲染分段控件——官方链路未接线时它要么点了弹回（静默失败），要么显示「官方服务」而实际请求仍发自 BYOK；接线后自动恢复为分段控件（未登录时点「官方服务」直接拉起登录）；`resolveActiveProvider` 同步受该常量约束，显示与实际不再拆成两套。② 订阅状态文案改用 `SUBSCRIPTION_STATUS_KEYS` 显式映射（`past_due` → `pastDue`，见 §7 第 8 条）。③ 新增 `options.account.engineComingSoon`（7 语言） |
+| 2026-10-22 | 账号分区 P2 修复（第二轮） | ① 「管理订阅」不再在 `config.ts` 外手拼 `/billing` 字面量，改引 `WEB_ROUTES.billing`；同时补 `try/catch` + `.catch` 双路（`chrome.tabs.create` 在上下文失效后是**同步抛**，只挂 `.catch` 接不住），失败时用 `Hint` 提示而不是「点了没反应」——新增 `options.account.openFailed`（7 语言）。② `useAuthSnapshot()` 改为**先订阅后读**，且订阅后已收到更新则丢弃初始读的旧值（否则登录成功后可能闪回未登录）。**布局、即时/草稿判定、头部 34px 与动作列表 204 均未变，埋点零变动** |
+| 2026-10-21 | 语言控件改下拉，清单收敛到 registry | 界面语言由分段改 `SelectField`（自动 + `src/shared/i18n/registry.ts` 里的 locale），选项与存储校验全部派生；新增 `npm run check:i18n` 门禁。详见 `docs/I18N_LOCALE_REGISTRY.md`。 |
 | 2026-10-19 | 初版 | 记录设置页 UI 重构的定稿决策：蓝色唯一主色、全宽行式、即时/草稿判定标准、卡片级保存条、分区切换 + 滚动归零 + hash 深链、四阶段实施计划 |
 | 2026-10-19 | 实施完成（四阶段一次性落地） | 新增 `options/ui/` 组件层 + `options/hooks/draft.ts`；7 张卡全部改为行式；`OptionsPage` 接入 `PageShell`（hash 深链 / 滚动归零 / 骨架屏）；`ConfirmDialog` 补 focus trap + 初始焦点；i18n 清理并补齐约 45 个新 key（中英同步）；埋点零增删 |
 | 2026-10-19 | 卡片描述去术语化 | 卡片描述不再出现「即时生效 / 无需保存 / 需保存 / 即时执行」（见 §2.2）：外观、快捷动作、备份只写卡片内容；提供商与自定义动作改为用户动作视角的「左侧…；右侧…，改完点「保存」」；危险区删除说明去掉「立即生效」；系统提示词的占位符提示与恢复默认确认去掉「草稿」一词 |
 | 2026-10-19 | 修复图标选择器溢出安全区 | 动作图标选择器只钳了垂直位置（且是硬编码 280），水平方向完全未处理：详情区靠右时 320px 弹层整块溢出视口右侧无法点击。改为双向视口钳制 + 上下翻转（`computeIconPickerPos`），渲染后按实测尺寸修正，滚动 / resize 跟随锚点、锚点滚出视口即收起；CSS 补 `max-width: calc(100vw - 16px)` 与 `max-height: min(272px, calc(100vh - 16px))`。顺带修 mousedown 点外关闭抢先把 toggle 关掉导致触发按钮点不开也关不掉的冲突（§8 浮层约定） |
-| 2026-10-22 | 新增「账号」分区（登录功能 M1） | `AccountSection.tsx` 三态（骨架 / 未登录 / 已登录）+ 当前套餐 + 本周期用量 + AI 引擎切换；`SECTION_KEYS` 在 `connection` **之前**插入 `account`（图标 `tabler:user-circle`，`#account` 深链直达）；全部是**即时项**，因此无保存条、不参与 ⌘S；登录态/权益通过 `useAuthSnapshot()` + `ENTITLEMENTS_REQUEST` 读取，**loading 不画成未登录**、`/v1/me` 失败时不谎报「无订阅」、`past_due` 给「管理订阅」而非「升级」；7 语言新增 44 个 key；埋点零增删（`quota_banner_shown` 留到 T6） |
-| 2026-10-22 | 账号分区评审修复（M1） | ① 引擎行在 `OFFICIAL_AI_ENABLED === false`（M1）时**只渲染只读的真实引擎**，不渲染分段控件——官方链路未接线时它要么点了弹回（静默失败），要么显示「官方服务」而实际请求仍发自 BYOK；接线后自动恢复为分段控件（未登录时点「官方服务」直接拉起登录）；`resolveActiveProvider` 同步受该常量约束，显示与实际不再拆成两套。② 订阅状态文案改用 `SUBSCRIPTION_STATUS_KEYS` 显式映射（`past_due` → `pastDue`，见 §7 第 8 条）。③ 新增 `options.account.engineComingSoon`（7 语言） |
-| 2026-10-24 | 账号分区新增两张卡与官方模型选择（M3） | ① 新增「订阅方案」卡（`SubscriptionCard.tsx`）：套餐表由 `/v1/meta.plans` 驱动（**价格与额度只来自服务端**：公开仓库里不写价目表，解析层还会丢掉 0 价档与未知档位）、月付 / 年付分段切换、「选择」→ `CHECKOUT_REQUEST`（由 background 创建会话并打开结算页，扩展内不内嵌支付）、点完在本卡里跑 3s × 100 的 `/v1/me` 轮询（契约 §7.1），档位一变即停并提示「套餐已更新」；降档 / 改卡 / 取消一律落客户门户。② 新增「用量趋势」卡（`UsageTrendCard.tsx`）：内联 SVG 双折线（输入 / 输出），不引图表库；只展示，不参与放行。③ 账号卡新增「官方模型」行：白名单来自 `/v1/models`（background 已按当前档位过滤），写 `settings.officialModel`。④ 「管理订阅」改走 `BILLING_PORTAL_REQUEST`（`manage_url` 优先、否则 `POST /v1/billing/portal`），UI 不再持有外链拼接与 `chrome.tabs` 调用。**全部为即时项（无保存条、不参与 ⌘S）**；7 语言新增 28 个 key；埋点新增 `checkout_started` / `subscription_activated`（见 `docs/ANALYTICS.md` §2.11） |
-| 2026-10-24 | 账号页「权益 → 快照」同步（M3） | `ENTITLEMENTS_REQUEST` 成功后 background **同时重建并广播快照**，响应里一并带回 `snapshot`。原先权益只更新账号页局部状态，导致同一页面上「到期日（读权益）」与「用量条（读快照）」来自两个不同时刻，Popup 的额度条也不会跟着结算结果变化 |
-| 2026-10-24 | 账号分区接线官方引擎（M2） | ① `OFFICIAL_AI_ENABLED` 置 true → 引擎行恢复为**可用的分段控件**（官方服务 / 我的 API Key）；未登录点「官方服务」直接拉起登录。② **本周期用量行对匿名主体也显示**：匿名用户同样有官方额度（`/v1/me` 现在支持 device token），这是新用户零配置看到自己额度的唯一入口；权益请求的依赖从 `signedIn` 换成 `hasPrincipal`（`state !== "signed-out"`）。③ 套餐名文案改用 `PLAN_KEYS` 显式映射（与 §7 第 8 条同一理由，动态键 `plan.${plan}` 已移除）。**布局、保存模型、头部尺寸与埋点均未变** |
-| 2026-10-22 | 账号分区 P2 修复（第二轮） | ① 「管理订阅」不再在 `config.ts` 外手拼 `/billing` 字面量，改引 `WEB_ROUTES.billing`；同时补 `try/catch` + `.catch` 双路（`chrome.tabs.create` 在上下文失效后是**同步抛**，只挂 `.catch` 接不住），失败时用 `Hint` 提示而不是「点了没反应」——新增 `options.account.openFailed`（7 语言）。② `useAuthSnapshot()` 改为**先订阅后读**，且订阅后已收到更新则丢弃初始读的旧值（否则登录成功后可能闪回未登录）。**布局、即时/草稿判定、头部 34px 与动作列表 204 均未变，埋点零变动** |
 
 ### 实施偏差（实现时与设计稿的差异，均为有意取舍）
 

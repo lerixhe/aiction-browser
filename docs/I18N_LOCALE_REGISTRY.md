@@ -1,87 +1,37 @@
-# i18n 语言注册表重构（枚举集中化）开发方案
+# i18n 语言注册表（registry）——设计与落地记录
 
-> 目标一：把「语言清单」在代码里收敛为**唯一真源**，并把两处随语言数量增长必然出错的硬编码
-> （`UNSUPPORTED_CHINESE_SCRIPT` 黑名单、`resolveSystemLocale()` 中文优先）改写成**从数据派生的通用规则**。
-> 目标二：语言偏好的「自动」项语义由**跟随系统**改为**跟随浏览器**（产品决策），
-> 函数名 / 存储值 / UI 文案 / 埋点值域一并修正（见 §3.4、§5.3、§9）。
-> 目标三：语言清单定稿为 **10 个 locale**（`az` / `en` / `es` / `ja` / `ko` / `ru` / `tr` / `vi` / `zh_CN` / `zh_TW`，
-> 下拉按语言代码字母序，自动项置顶），本方案连同清单一起落地（§3.1）。
-> 验收标准：接入这 10 个 locale 时，**除字典文件与 `_locales` 目录外不需要改任何逻辑代码**。
+> 状态：**已落地**（P1–P6）。本文回答「语言清单为什么长成现在这样、加语言为什么不用改逻辑」，
+> 不是待办计划。当前实现以代码为准：`src/shared/i18n/registry.ts`（语言清单唯一真源）、
+> `src/shared/i18n/translations.ts`（标签匹配）、`scripts/check-i18n.ts`（门禁）。
 >
-> 状态：**P1–P6 已落地**（registry 抽取 / tag 打分匹配 / 跟随浏览器改名与迁移 / 10 个 locale 接入 + 语言下拉 / 字典键集编译期校验与合并兜底 / AGENTS.md 与不变量落文档）。
-> **后续变更（清单缩减）**：`az`（阿塞拜疆语）/ `es`（西班牙语）/ `tr`（土耳其语）已下线，当前为 **7 个 locale**
-> （`en` / `ja` / `ko` / `ru` / `vi` / `zh_CN` / `zh_TW`）。下文提到的「10 个」保留为当时的定稿记录；
-> 缩减只动了注册表、字典文件与 `_locales` 目录，匹配 / 校验 / 下拉逻辑一行未改（派生链本就完整）。
-> 10 份 UI 字典均已翻译（`zh_TW` 采台湾用语）。剩下的是商店元数据：`public/_locales/*/messages.json` 只有 `en` / `zh_CN` / `zh_TW` 是对应语言，其余 7 份仍是英文副本　撰写日期：基于 `ce1b3a9`　影响面：`src/shared/i18n/`、`types.ts`、`storage.ts`、`prompt.ts`、`options/AppearanceSection.tsx`
+> 现行清单 **7 个 locale**：`en` / `ja` / `ko` / `ru` / `vi` / `zh_CN` / `zh_TW`。
+> UI 字典与 `public/_locales/*/messages.json` 七份均已按语言翻译（`zh_TW` 采台湾用语）。
+> 重构时曾定稿 10 个（多出 `az` / `es` / `tr`），这三个未随发布送出，已连同注册表、字典与
+> `_locales` 目录一起下线——匹配 / 校验 / 下拉逻辑一行未改，正好验证了「加语言不动逻辑」这条验收标准。
+> 下文仍保留它们作为规则举例与负例。
+>
+> 只记三件事：① 语言清单只在 `registry.ts`；② 匹配规则从 `tag` 派生，不允许特例；
+> ③ 加语言 = 加两个文件 + 注册表一行 + 跑 `npm run check:i18n`（§11）。
 
 ---
 
-## 1. 现状盘点
+## 1. 改造前的问题（历史记录）
 
-### 1.1 语言清单散落在 5 处（手写枚举）
+重构前语言清单散落在 5 处：`translations.ts` 的联合类型 + 数组 + 字典、`types.ts` 的偏好类型、
+`storage.ts` 的 `validLanguages`、`prompt.ts` 的显示名表、`AppearanceSection` 的手写选项。
+漏改任何一处都不报错——最隐蔽的是 `storage.ts`：用户选了新语言，刷新后被 `normalizeSettings`
+静默重置为默认。此外还有两处随语言数量增长必然出错的硬编码：
 
-| # | 位置 | 形态 | 加语言时的后果 |
-|---|------|------|----------------|
-| 1 | `src/shared/i18n/translations.ts` | `type Locale = "en" \| "zh_CN"` + `SUPPORTED_LOCALES` 数组 + `messages` Record | 三处都要改，漏一处 = 运行时 `undefined` 字典（`getMessages` 静默回退 en，不报错） |
-| 2 | `src/shared/types.ts:6` | `LanguagePreference = "system" \| "en" \| "zh_CN"` | 漏改 = 新语言存不进去（类型挡在设置页） |
-| 3 | `src/shared/storage.ts:293` | `validLanguages = ["system", "en", "zh_CN"]` | **漏改 = 用户选了新语言，刷新后被 `normalizeSettings` 静默重置**（最隐蔽的一处 bug） |
-| 4 | `src/shared/prompt.ts:33` | `LOCALE_DISPLAY_NAMES: Record<Locale, string>` | 这里是 `Record<Locale, …>`，漏改**会**编译报错（唯一自带保护的一处） |
-| 5 | `src/entrypoints/options/AppearanceSection.tsx:21` | 手写 `languageOptions` | 漏改 = 设置页看不到新语言 |
-
-> #1 的 `messages` Record 也是 `Record<Locale, …>`，漏改会报错；真正无保护的是 #3 与 #5。
-
-### 1.2 两处即将成为 bug 源的硬编码 + 一处名不符实
-
-**(a) `UNSUPPORTED_CHINESE_SCRIPT = "Hant"`（`translations.ts:30`）**
-
-```ts
-const preferred = PREFERRED_LOCALE_BY_LANGUAGE.get(locale.language)   // zh → zh_CN
-if (preferred === "zh_CN" && locale.maximize().script === "Hant") return "en"
-```
-
-问题：黑名单只对 `zh` 生效且写死了「Hant 无译文」。加 `zh_TW` 后，`zh-Hant` 仍然返回 `"en"`——
-**新语言永远匹配不上**，除非再补一条 `if`。同理 `zh-HK`/`zh-MO` 是否回退到 `zh_TW` 也无从表达。
-
-**(b) `resolveSystemLocale()` 中文优先（`translations.ts:87`）**
-
-```ts
-if (resolved.includes("zh_CN")) return "zh_CN"
-return resolved[0] ?? "en"
-```
-
-问题：只有「中文」享受「任一来源即采用」的待遇，其他语言全靠 `resolved[0]` 的运气。
-加 8 语言后的错误表现：
-
-| 环境（`getSystemLanguageTags()` 顺序） | 现状结果 | 期望结果 |
+| 位置（重构前） | 写法 | 后果 |
 |---|---|---|
-| UI 英文 + 系统日文 → `["en", "ja-JP"]` | `en` ❌ | `ja` |
-| UI 英文 + 系统简体中文 → `["en", "zh-Hans-SG"]` | `zh_CN` ✅ | `zh_CN` |
-| UI 韩文 + 系统日文 → `["ko-KR", "ja-JP"]` | `ko`（碰巧对） | `ko` |
-| UI 法文 + 系统德文 → `["fr", "de-DE"]` | `fr`（碰巧对） | `fr` |
+| `translations.ts` `UNSUPPORTED_CHINESE_SCRIPT` | 只对 `zh` 生效，写死「Hant 无译文」 | 加 `zh_TW` 后 `zh-Hant` 仍返回 `en`，除非再补一条 `if` |
+| `translations.ts` `resolveSystemLocale()` | 「中文优先」，其余取 `resolved[0]` | 只有中文享受「任一来源即采用」，别的语言靠调用顺序的运气 |
 
-**(c) 「跟随系统」这个词本身就不准确（产品决策：改为「跟随浏览器」）**
+再加一个 UI 容量问题：语言控件是等宽分段（`SegmentedControl`），10 个 locale + 自动项在 360px
+侧栏里必然溢出。
 
-现有实现读的是 `chrome.i18n.getUILanguage()` / `navigator.language` / `navigator.languages`——
-**这三个都是浏览器侧的语言标签，扩展根本没有 API 能读到「操作系统语言」**（AGENTS.md 里 macOS
-`defaults read -g AppleLanguages` 那条是人工排查用的命令，不是可用接口）。也就是说当前文案对用户
-承诺了一件实现做不到的事，而「中文优先」正是为了圆这个承诺而加的特判。
-
-**决策：语义改为「跟随浏览器」**，于是：
-1. 文案与 key 改名：`options.appearance.languageSystem` → `languageAuto`（「自动（跟随浏览器）」/ "Auto (Follow Browser)"）；
-   **主题的「跟随系统」(`themeAuto`) 保持不动**——主题确实跟随 `prefers-color-scheme`。
-2. 判定规则不再需要「跳过默认语言、偏爱非默认语言」的跨来源提升：**按来源顺序取第一个能匹配的标签即可**
-   （`chrome.i18n.getUILanguage()` 就是浏览器 UI 语言，权威来源）。
-3. 函数名 `resolveSystemLocale` / `getSystemLanguageTags` → `resolveBrowserLocale` / `getBrowserUiLanguage`，
-   存储值 `"system"` → `"browser"`（读时兼容旧值，见 §9）。
-
-**这是一次有意的行为变更**：老用户里「中文系统 + 英文浏览器界面」的那批，现在会看到英文（这正是改名要表达的语义）。
-其余情况不变（浏览器中文的用户仍拿到中文）。
-上量前可用 `language_changed` 的存量分布评估影响面。
-
-### 1.3 一个被忽略的 UI 容量问题
-
-`AppearanceSection` 用 `SegmentedControl`（等宽分段按钮）渲染语言。2 项 + 自动项 = 3 段刚好；
-**10 个 locale + 自动项 = 11 段**在 360px 侧栏里必然溢出/挤成不可读。这是「枚举集中化」的连带必要改动（§5.2）。
+这三类问题分别由「清单收敛到 registry」「规则从 `tag` 派生」「控件改下拉」解决。
+下文记录的是**当时怎么定的**（代码已按此实现），逐行证据与旧实现交给 git 历史。
 
 ---
 
@@ -102,67 +52,59 @@ return resolved[0] ?? "en"
 
 ## 3. 目标结构
 
-### 3.1 目标语言清单与 `registry.ts`
+### 3.1 语言清单与 `registry.ts`
 
-定稿的 10 个 locale（与设置页下拉顺序一致，**按语言代码字母序**；
-「自动（跟随浏览器）」是偏好值 `"browser"`，不是 locale，不进表）。
+现行清单（与 `registry.ts` 的数组顺序、设置页下拉顺序一致，**按语言代码字母序**；
+「自动（跟随浏览器）」是偏好值 `"browser"`，不是 locale，不进表）：
 
-| id（存储值 + `_locales` 目录名） | tag（BCP-47） | 下拉显示名（`nativeName`，自称不翻） | 提示词描述（`promptName`） | `maximize()`（已实测） |
+| id（存储值 + `_locales` 目录名） | tag（BCP-47） | 下拉显示名（`nativeName`，自称不翻） | 提示词描述（`promptName`） | `maximize()` |
 |---|---|---|---|---|
-| `az` | `az` | Azərbaycanca | Azerbaijani (Azərbaycanca) | az-Latn-AZ |
 | `en` | `en` | English | English（**默认 / 兜底**） | en-Latn-US |
-| `es` | `es` | Español | Spanish (Español) | es-Latn-ES |
 | `ja` | `ja` | 日本語 | 日本語（Japanese） | ja-Jpan-JP |
 | `ko` | `ko` | 한국어 | 한국어（Korean） | ko-Kore-KR |
 | `ru` | `ru` | Русский | Русский（Russian） | ru-Cyrl-RU |
-| `tr` | `tr` | Türkçe | Turkish (Türkçe) | tr-Latn-TR |
 | `vi` | `vi` | Tiếng Việt | Vietnamese (Tiếng Việt) | vi-Latn-VN |
 | `zh_CN` | `zh-CN` | 简体中文 | 简体中文（Simplified Chinese） | zh-Hans-CN |
 | `zh_TW` | `zh-TW` | 繁體中文 | 繁體中文（Traditional Chinese） | zh-Hant-TW |
 
-数组顺序 = 同分优先级。这 10 个里只有 `zh_CN` / `zh_TW` 同语言，但两者 script 不同（由 §3.3 规则淘汰区分），
-**顺序无实际影响** → 保留字母序是为了下拉观感稳定（新增语言不必重排）、方便人工核对。
+数组顺序 = 同分优先级。这 7 个里只有 `zh_CN` / `zh_TW` 同语言，但两者 script 不同
+（由 §3.3 规则淘汰区分），**顺序无实际影响** → 保留字母序是为了下拉观感稳定、方便人工核对。
 
 > `zh_TW` 加入后，原来的 `UNSUPPORTED_CHINESE_SCRIPT = "Hant"` 黑名单**自动失效**：
 > `zh-Hant` / `zh-TW` / `zh-HK` / `zh-MO` 由 tag 规则直接命中 `zh_TW`，无需改一行匹配代码。
-> 但**繁体字典建议强制全量**（不允许缺键回退英文，见 §6）：简体字与繁体字混排的观感远比其他语言差。
+> 但**繁体字典强制全量**（不允许缺键回退英文，见 §6）：简体字与繁体字混排的观感远比其他语言差。
+> 已下线的 `az` / `es` / `tr` 继续出现在下文的规则举例与测试矩阵里，用来证明规则不是中文专属。
 
 ### 3.2 `registry.ts` 骨架
 
 ```ts
-import az from "@/shared/i18n/locales/az"
 import en from "@/shared/i18n/locales/en"
-import es from "@/shared/i18n/locales/es"
 import ja from "@/shared/i18n/locales/ja"
 import ko from "@/shared/i18n/locales/ko"
 import ru from "@/shared/i18n/locales/ru"
-import tr from "@/shared/i18n/locales/tr"
 import vi from "@/shared/i18n/locales/vi"
 import zhCN from "@/shared/i18n/locales/zh_CN"
 import zhTW from "@/shared/i18n/locales/zh_TW"
 
 /**
- * 界面语言注册表：唯一真源。
+ * 界面语言注册表：语言清单的**唯一真源**。
  *
- * 新增一门语言 = 加字典文件 + 加 `public/_locales/<id>/messages.json` + 这里追加一行。
+ * 新增一门语言 = 加字典文件 + 加 public/_locales/<id>/messages.json + 这里追加一行。
  * 不要在别处再写语言清单（类型 / 校验 / 选项 / 提示词显示名全部从这里派生）。
- * 数组顺序 = 同分时的优先级（见 matchLocale），也是设置页下拉的显示顺序。
+ * 数组顺序 = 同分时的匹配优先级，也是设置页下拉的显示顺序（按语言代码字母序）。
  */
 export const SUPPORTED_LOCALES = [
-  // id：存储值 + 字典键 + _locales 目录名（三者必须一致，不做映射）
+  // id：存储值 + 字典键 + _locales 目录名（三者一致，不做映射）
   // tag：BCP-47 标签，语言匹配的唯一依据
-  // nativeName：语言选择器里的显示名（自称，不翻译）
-  // promptName：注入系统提示词的可读描述（给模型看）
-  { id: "az", tag: "az", nativeName: "Azərbaycanca", promptName: "Azerbaijani (Azərbaycanca)", messages: az as Record<string, string> },
-  { id: "en", tag: "en", nativeName: "English", promptName: "English", messages: en as Record<string, string> },
-  { id: "es", tag: "es", nativeName: "Español", promptName: "Spanish (Español)", messages: es as Record<string, string> },
-  { id: "ja", tag: "ja", nativeName: "日本語", promptName: "日本語（Japanese）", messages: ja as Record<string, string> },
-  { id: "ko", tag: "ko", nativeName: "한국어", promptName: "한국어（Korean）", messages: ko as Record<string, string> },
-  { id: "ru", tag: "ru", nativeName: "Русский", promptName: "Русский（Russian）", messages: ru as Record<string, string> },
-  { id: "tr", tag: "tr", nativeName: "Türkçe", promptName: "Turkish (Türkçe)", messages: tr as Record<string, string> },
-  { id: "vi", tag: "vi", nativeName: "Tiếng Việt", promptName: "Vietnamese (Tiếng Việt)", messages: vi as Record<string, string> },
-  { id: "zh_CN", tag: "zh-CN", nativeName: "简体中文", promptName: "简体中文（Simplified Chinese）", messages: zhCN as Record<string, string> },
-  { id: "zh_TW", tag: "zh-TW", nativeName: "繁體中文", promptName: "繁體中文（Traditional Chinese）", messages: zhTW as Record<string, string> }
+  // nativeName：语言选择器显示名（自称，不翻译）
+  // promptName：注入系统提示词的描述（给模型看）
+  { id: "en", tag: "en", nativeName: "English", promptName: "English", messages: en },
+  { id: "ja", tag: "ja", nativeName: "日本語", promptName: "日本語（Japanese）", messages: ja },
+  { id: "ko", tag: "ko", nativeName: "한국어", promptName: "한국어（Korean）", messages: ko },
+  { id: "ru", tag: "ru", nativeName: "Русский", promptName: "Русский（Russian）", messages: ru },
+  { id: "vi", tag: "vi", nativeName: "Tiếng Việt", promptName: "Vietnamese (Tiếng Việt)", messages: vi },
+  { id: "zh_CN", tag: "zh-CN", nativeName: "简体中文", promptName: "简体中文（Simplified Chinese）", messages: zhCN },
+  { id: "zh_TW", tag: "zh-TW", nativeName: "繁體中文", promptName: "繁體中文（Traditional Chinese）", messages: zhTW }
 ] as const satisfies readonly LocaleDefinition[]
 
 export interface LocaleDefinition {
@@ -253,16 +195,16 @@ export function resolveLocale(tag: string | null | undefined): Locale {
 
 **行为对照（已用 Node 实测 `Intl.Locale.maximize()` 取值，非推测）**
 
-| 候选 tag | maximize | 只有 en+zh_CN 时 | 10 个 locale 就位后 | 说明 |
+| 候选 tag | maximize | 重构前（只有 en+zh_CN） | 现在（7 个 locale） | 说明 |
 |---|---|---|---|---|
 | `zh`（CLD 返回值） | zh-Hans-CN | `zh_CN` | `zh_CN` | +2(script)+1(region) |
 | `zh-Hans-SG`（macOS 简中） | zh-Hans-SG | `zh_CN` | `zh_CN` | script 命中（region 无加分） |
 | `zh-TW` | zh-Hant-TW | `null` → en | `zh_TW` | 现状由黑名单挡掉 |
 | `zh-HK` / `zh-MO` | zh-Hant-HK / -MO | `null` → en | `zh_TW` | script 命中、region 无加分 |
 | `en-GB` | en-Latn-GB | `en` | `en` | script 命中 |
-| `de-AT` | de-Latn-AT | `null` → en | `de` | 语言候选按 script 命中 |
-| `pt-PT` | pt-Latn-PT | — | `pt_BR` | 只有一种葡语译文时命中它 |
-| `es-419` | es-Latn-419 | — | `es` | region 不同不淘汰 |
+| `de-AT` | de-Latn-AT | `null` → en | `null` → en | 没有 `de` 候选，语言不同直接跳过 |
+| `az-Latn` / `tr-Cyrl` | 各自 | — | `null` → en | 这两个 locale 下线后；当年是命中 `az`/`tr` |
+| `es-419` | es-Latn-419 | — | `null` → en | 同上（`es` 已下线） |
 | `zh_CN`（带下划线的历史值） | zh-Hans-CN | `zh_CN` | `zh_CN` | `parseLocaleTag` 的 `_`→`-` 修正 |
 | `""` / `xxx-!!` / `undefined` | — | `null` → en | 同 | 解析失败不猜 |
 
@@ -275,8 +217,8 @@ export function resolveLocale(tag: string | null | undefined): Locale {
 **已知取舍（写进 AGENTS.md，不修）**：
 - 书写系统冲突 = 该语言整体无译文（`sr-Latn` 不会命中文 `sr`(Cyrl)）。理由：字形/术语完全不同的
   「同一语言」用错比回退英文更糟 —— 这正是原黑名单的初衷，只是现在它由数据表达而非特判。
-  当前 8 种目标语言除中文外书写系统唯一，不受影响。
-- 同分取数组声明顺序：谁更「通用」就写前面（如 `pt_BR` 与未来的 `pt_PT`）。
+  当前 7 个 locale 除中文外书写系统唯一，不受影响；`az`/`tr` 下线后连这类冲突都没有了。
+- 同分取数组声明顺序：谁更「通用」就写前面。现在没有同分场景（`zh_CN`/`zh_TW` 由 script 区分）。
 
 ### 3.4 `resolveBrowserLocale()`：跟随浏览器（替换中文优先 + 改名）
 
@@ -363,14 +305,14 @@ export function resolveBrowserLocale(): Locale {
 
 ### 5.2 控件必须换：`SegmentedControl` → `SelectField`
 
-`SegmentedControl` 是等宽分段按钮，9 段在 360px 侧栏必然溢出。改为 `SelectField`（`primitives.tsx`
+`SegmentedControl` 是等宽分段按钮，7 个 locale + 自动项在 360px 侧栏必然溢出。改为 `SelectField`（`primitives.tsx`
 已有该 primitive，原生 `<select>`）。改动点：
 - 语言行仍是**即时项**（`docs/OPTIONS_UI.md` §56 已明确「界面语言 = 即时」，落后端无草稿），不改保存语义。
 - `SelectField` 的 `onValueChange: (value: string) => void`，需要收窄：
   ```tsx
   if (isLanguagePreference(value)) { saveSettingsNow(c => ({ ...c, language: value })); trackEvent(...) }
   ```
-  顺带给把 `SegmentedControl` 泛型化的念头打住 —— 下拉就够，8 语言不该用分段。
+  顺带把 `SegmentedControl` 泛型化的念头打住 —— 下拉就够，多语言不该用分段。
 - `docs/OPTIONS_UI.md` 需登记：控件表新增「界面语言 = 下拉（即时）」，并把「外观页两处 `SegmentedControl`」
   的表述改为「主题用分段、语言用下拉（选项数随语种增长）」。
 - 语言显示名用 `nativeName`（自称）而非翻译键：否则每加一门语言要多翻 N 份「英语 / 日语 / …」，
@@ -426,12 +368,12 @@ export function resolveBrowserLocale(): Locale {
 五项断言，任一失败 `process.exit(1)`：
 
 1. **tag 合法性**：每个 locale 的 `tag` 能被 `parseLocaleTag` 解析（并打印 `maximize()` 结果，便于 review）。
-2. **`_locales` 与注册表一致**：10 个 `public/_locales/<id>/messages.json` 均存在；各语言 `messages.json`
+2. **`_locales` 与注册表一致**：每个 locale 的 `public/_locales/<id>/messages.json` 均存在；各语言 `messages.json`
    **键集与 `en` 完全一致**（`extName` / `extDescription` 漏翻是最常见的上架事故）。
 3. **`wxt.config.ts` 的 `default_locale` 必须存在于 `_locales`**（并与 `DEFAULT_LOCALE` 对应，脚本里断言字符串一致）。
 4. **字典键集一致**：每个 `locales/<id>.ts` 的键集 vs `en`：`zh_TW` 必须**完全相等**（禁缺键），其余允许 ⊇（缺键走英文兜底，P5 落地后由 TS 编译期负责）。
-5. **匹配与偏好矩阵**：把 §3.3 与 §3.4 的表格写成 fixture 断言（`matchLocale` 覆盖 10 个 locale 的 tag + 常见地区变体
-   `en-GB` / `es-419` / `zh-Hans-SG` / `zh-HK` / `az-Latn` / `tr-Cyrl` / `de-DE` / 非法标签；
+5. **匹配与偏好矩阵**：把 §3.3 与 §3.4 的表格写成 fixture 断言（`matchLocale` 覆盖 7 个 locale 的 tag + 常见地区变体
+   `en-GB` / `zh-Hans-SG` / `zh-HK` / `de-DE` / 已下线的 `az-Latn` / `tr-Cyrl` / 非法标签；
    `resolveBrowserLocale` 注入 stub 的 `getUILanguage()` 返回值，包括“不可用”分支；
    `normalizeSettings` 对 `"system"` / `"browser"` / 未知字面量的归属）。
    这是**唯一能防止「以后又有人加特判」的机制** —— 换语言/改算法时必须让矩阵绿。
@@ -461,7 +403,7 @@ rg -n '"zh_CN"|"en"|zh-CN' src --glob '!src/shared/i18n/**' \
 
 ---
 
-## 8. 分阶段提交计划
+## 8. 分阶段提交计划（已完成，保留供理解落地顺序）
 
 每一步都可独立验证、独立回滚；**P1、P2 严格零行为变更**，**P3 是唯一一次有意的行为变更**（单独 commit，便于回滚）。
 
@@ -499,8 +441,8 @@ rg -n '"zh_CN"|"en"|zh-CN' src --glob '!src/shared/i18n/**' \
   「历史值 `system` 与 `browser` 同义，做时间序列分析时需合并」（不是事件变更，不改 `docs/PRIVACY_POLICY.md`）；
   属性值仍是封闭集，不违反 §3「禁止自由文本」。
 - **`Locale` 类型消费者**：`useI18n` / `i18nStore` / `I18nProvider` 全部只依赖类型，无需改。
-- **`public/_locales` 的 10 份 `messages.json`**：属下一步「加语言」的工作量（商店元数据），不在本次范围，
-  但 `check-i18n` 第 2 项会强制它与注册表对齐。
+- **`public/_locales` 的 `messages.json`**：0.6.0 起 7 份都已按语言翻译（早期只有 `en`/`zh_CN`/`zh_TW`，
+  其余是英文副本）。新增语言时仍由 `check-i18n` 第 2 项强制对齐，漏翻不许上架。
 
 ---
 
@@ -535,7 +477,7 @@ rg -n '"zh_CN"|"en"|zh-CN' src --glob '!src/shared/i18n/**' \
 
 | 风险 | 对策 |
 |---|---|
-| `matchLocale` 打分规则引入新的误判 | §7.1 的矩阵 fixture 覆盖 10 个 locale + 20 余个真实标签（含 macOS `zh-Hans-SG`、CLD 的 `zh`、`zh-HK`、`az-Latn`、`tr-Cyrl`）；改算法必须让矩阵绿 |
+| `matchLocale` 打分规则引入新的误判 | §7.1 的矩阵 fixture 覆盖 7 个 locale + 20 余个真实标签（含 macOS `zh-Hans-SG`、CLD 的 `zh`、`zh-HK`，以及已下线语言的负例）；改算法必须让矩阵绿 |
 | `resolveBrowserLocale` 语义变更影响现有中文用户 | 「中文浏览器」路径结果全部不变（已列表核对）。受影响的有两批：①英文浏览器 + 非英语系统；②浏览器 UI 语言无译文（如 `de-DE`）但系统是受支持语言。两者都是本次有意的语义修正，上线前用 `language_changed` 存量分布估影响面 |
 | 只信 `getUILanguage()` 后失去 `navigator.*` 兜底 | 接受：兜底本就不存在（旧实现的「兜底」实际是猜系统语言）。代价是合成页测试必须 stub `chrome.i18n.getUILanguage`，写进 AGENTS.md 的测试说明 |
 | 存储值改名导致老用户语言被重置 | 显式迁移 `"system"`→`"browser"`；`check-i18n` 断言 `normalizeSettings` 对每个旧/新值往返保持；人工验「刷新后语言保留」 |

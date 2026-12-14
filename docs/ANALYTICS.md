@@ -6,7 +6,7 @@
 
 | 项目 | 值 |
 |------|-----|
-| 最后更新 | 2026-12-09（对照 `package.json` version `0.6.0`，`posthog-js` 1.438.20） |
+| 最后更新 | 2026-12-14（对照 `package.json` version `0.7.0`（未发版，商店仍 0.6.0），`posthog-js` 1.438.20） |
 | 数据接收端 | PostHog（`https://us.i.posthog.com`，项目 token 常量见 `src/shared/analytics.ts`） |
 | 埋点唯一入口 | `src/shared/analytics.ts`（所有上报必须经过它，禁止在业务代码里直接 `fetch` PostHog） |
 | 事件定义分散位置 | content / pdf-viewer / popup / options / background（见下方清单） |
@@ -572,4 +572,5 @@
 | 2026-10-24 | M2 评审修复（属性与桶数变更，事件数不变） | `error_code` 桶 11 → 12（新增 `model_unavailable`：官方链路的 403/404 是「换模型」不是「重新登录」，由 background 覆写，`classifyChatError` 口径不变）；`official_service_used` 新增 `aborted`（用户中途停止但已产生输出时也记一条——契约按已产生输出计费，不记会让分母偏低）；`quota_exceeded.source` 删掉 `popup`（这条链路的 `source` 只可能来自 chat port，即 `web`/`pdf`） |
 | 2026-10-24 | 官方服务链路 M2 埋点（+2 → 47 个事件） | 新增 §2.10：`official_service_used`（`plan`/`model`/`is_anonymous`/输出 `length_bucket`）、`quota_exceeded`（`plan`/`source`/`model`，仅 402 且仅官方链路）；`provider_type` 枚举新增 `official`（原先官方 provider 被归进 `custom`）；两者都在 background 的 `streamChat` 上报，**BYOK 的 402/429 不上报**（那是用户端点的额度，不是我们的墙） |
 | 2026-10-24 | 订阅与结算 M3 埋点（+2 → 49 个事件） | 新增 §2.11：`checkout_started`（`plan`/`period`/`source`，结算页真的打开后才报）、`subscription_activated`（`plan`/`period`/`is_first`/`elapsed_bucket`/`source`，轮询发现**升级**时报）；两者都在 UI（`AccountSection.tsx` 的账号页）上报 —— 轮询必须放 UI（MV3 的 SW 空闲 30s 被回收，`setTimeout` 会丢）。`model_selected` 新增第四处调用点（官方模型选择器，`provider_type: official`），属性零增删。价格 / 货币值 / `session_id` / `Idempotency-Key` 一律不上报 |
+| 2026-12-14 | 免费内测隐藏额度 UI（事件名与属性不变，事件数仍 49） | `FREE_BETA_UI = true` 时账号分区与 Popup 不再渲染套餐 / 额度，`quota_banner_shown` 的三处曝光（options / popup / panel）随之停止上报——分母变成「看不到额度的人」会让曝光→点击的比率失真，不如不上报。其余 48 个事件与全部属性未变；`FREE_BETA_UI = false` 即恢复 |
 | 2026-10-23 | SDK 入口改为 `module.slim.no-external`（事件/属性零变更，纯体积优化） | `module.no-external` 新版 minify 后 369 KB（旧版 205 KB），换 slim 变体后 163 KB → content script 899 → 707 kB（连旧 SDK 都小 42 kB）、总包 4.93 → 4.35 MB。实测（Playwright + 真实 bundle，请求全拦截）：`__loaded` / `bootstrap.distinctID` / `capture` 行为与 no-external 一致，只发一条 `POST /e/`，`properties.distinct_id` = 稳定匿名 ID，**无 `/flags`、无外部 CDN 请求、无 `$exception`**；`pagehide` 时队列正确 flush（事件送达）。副产品：`[Surveys] PostHog Extensions not found.` 这条 console error 消失（slim 里没有 surveys 扩展） |

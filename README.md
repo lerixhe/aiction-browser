@@ -7,8 +7,6 @@ A lightweight Chrome extension for getting AI help on selected web content: sele
 > 🛒 **Available on the Chrome Web Store:**
 > **[Install AIction from Chrome Web Store](https://chromewebstore.google.com/detail/aiction-custom-ai-actions/heedegdamjmjffdojaihadbndemmocin?utm_source=github)**
 
-> ⚠️ **Note**: This is the browser extension component. For the desktop app, see [AIction Desktop](https://github.com/lerixhe/aiction).
-
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](LICENSE)
 [![Chrome Web Store](https://img.shields.io/badge/Chrome-Web%20Store-yellow)](https://chromewebstore.google.com/detail/aiction-custom-ai-actions/heedegdamjmjffdojaihadbndemmocin)
 [![Version](https://img.shields.io/github/package-json/v/lerixhe/aiction-browser/master?label=version)](package.json)

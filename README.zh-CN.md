@@ -7,8 +7,6 @@
 > 🛒 **已上架 Chrome 网上应用店：**
 > **[从 Chrome 商店安装 AIction](https://chromewebstore.google.com/detail/aiction-custom-ai-actions/heedegdamjmjffdojaihadbndemmocin?utm_source=github)**
 
-> ⚠️ **注意**：这是浏览器扩展组件。桌面版请访问 [AIction Desktop](https://github.com/lerixhe/aiction)。
-
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](LICENSE)
 [![Chrome Web Store](https://img.shields.io/badge/Chrome-Web%20Store-yellow)](https://chromewebstore.google.com/detail/aiction-custom-ai-actions/heedegdamjmjffdojaihadbndemmocin)
 [![Version](https://img.shields.io/github/package-json/v/lerixhe/aiction-browser/master?label=version)](package.json)

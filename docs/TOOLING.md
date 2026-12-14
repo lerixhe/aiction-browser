@@ -32,6 +32,9 @@ logo_raw.jpg ──[ generate-icons.ts ]──> src/assets/icon.png + store/icon
 | 6 | 宣传图生成 | `node scripts/store-screenshots/promo.mjs`（**无 npm 入口**） | `promo/{small,marquee}.html` → `store/promo/{small-440x280,small-920x560,marquee-1400x560}.png` | `playwright` | 可用 |
 | 7 | 商店文案定稿 | `store/listing.md`（非代码） | 名称 / 短描述 / 详细描述 + 合规红线 + 拒审记录 | — | 定稿，须与 locale 文件逐字符一致 |
 | 8 | 宣传图设计简报 | `docs/gemini-promo-brief.md`（非代码） | 配色表 + 4 张宣传图标语清单（第 6 项 promo 工具的实际来源） | — | 历史输入 |
+| 9 | 凭据边界检查 | `npm run check:auth-boundary`（`scripts/check-auth-boundary.ts`） | content script / pdf-viewer 的 import 白名单 → 越界即失败 | — | 可用，`build` 前置 |
+| 10 | i18n 一致性门禁 | `npm run check:i18n`（`scripts/check-i18n.ts`） | registry + 字典 + `public/_locales` 对齐 + 匹配矩阵 → 断言报告 | — | 可用（构建前手动跑） |
+| 11 | 官方 API mock 网关 | `npm run mock:api`（`scripts/mock-official-api.mjs`） | 模拟 `/auth/*`、`/v1/me`、`/v1/models`、SSE 对话；`--selftest` 走完整流程 | 无 | 可用；**不是契约**，只给 dev 联调 |
 
 其余易被误当成「工具」的东西：`docs/images/options-ui/*.jpg` 是**手工截的**设置页改造前后对比图，
 没有生成脚本。旧的 README 配图（工具栏 / 对话窗 / 设置页截图与 7MB 演示 gif）已删除，
@@ -105,6 +108,14 @@ npx tsx scripts/check-icons.ts
 
 四张截图的内容与取舍见 `scripts/store-screenshots/README.md` 的表格，此处不复述。
 
+### 2.5 门禁与 mock（不算素材工具，但同属 scripts/）
+
+| 脚本 | 作用 | 什么时候跑 |
+|------|------|-----------|
+| `check-auth-boundary.ts` | 白名单校验：content script / pdf-viewer 不得 import 会碰 token 的 auth 模块（允许 `types` / `facade` / `use-auth-snapshot` / `actions` / `official-model`） | 每次 `npm run build`（已挂前置）；动了 auth 模块导出面时也单独跑 |
+| `check-i18n.ts` | 断言 registry 的 tag 合法、`_locales` 与字典键集对齐、`default_locale` 正确、匹配矩阵符合预期 | 加 / 删语言、改匹配规则、改 `_locales` 文案后 |
+| `mock-official-api.mjs` | 本地「官方服务」网关：账号、权益、模型白名单、SSE 对话（不校验签名、不做预扣回填、套餐可切） | 没有真后端时调官方链路；`--selftest` 可作为无 UI 冒烟 |
+
 ## 3. 已知问题（**均未修复**，动手前先看）
 
 1. **Playwright 是挂在 `/tmp` 的符号链接**
@@ -112,8 +123,9 @@ npx tsx scripts/check-icons.ts
    `playwright` 与 `sharp` **都不在根 `package.json` 的 `devDependencies`** 里（sharp 只是
    `@wxt-dev/auto-icons` 的传递依赖）。`/tmp` 被清空 → ①③ 直接跑不起来；
    重装 `sharp` 的版本漂移也可能让 ② 的调色板输出变化。
-2. **两个工具没有 npm 入口**：`check-icons.ts`（§2.3）与 `promo.mjs`（`store/promo/` 的再生产）
-   只能靠读文档发现。`package.json` 的 `scripts` 里只有 `icons` / `screenshots` / `screenshots:frame`。
+2. **两个工具仍没有 npm 入口**：`check-icons.ts`（§2.3）与 `promo.mjs`（`store/promo/` 的再生产）
+   只能靠读文档发现。其余（`icons` / `screenshots` / `screenshots:frame` / `check:i18n` /
+   `check:auth-boundary` / `mock:api`）都已在 `package.json` 的 `scripts` 里。
 3. **`frame.html` 的 `data-ready` 是死代码**
    HTML 里留了「供 frame.mjs 轮询：图片解码完成才算就绪」（`document.documentElement.dataset.ready`），
    但 `frame.mjs` 实际只用 `--virtual-time-budget=2500` 死等，从不轮询。机器慢或图片大时可能截到白图。
@@ -133,6 +145,8 @@ npx tsx scripts/check-icons.ts
 | 改划词工具栏 / 对话窗 / 设置页 UI | `npm run build` → `npm run screenshots` → `npm run screenshots:frame`（选择器与拖拽坐标可能要改，见 `scripts/store-screenshots/README.md` 末节） |
 | 只调截图边框 / 背景 / 虚拟地址栏 / 主题 | `npm run screenshots:frame`（不必重拍） |
 | 换 README 里的截图 | 无需单独操作：`README.md` / `README.zh-CN.md` 直接引用 `store/screenshots/*.png`，重跑上面两步即同步更新；换张数 / 改名才要动 README |
+| 改 auth 模块导出面（`src/shared/auth/**`） | `npm run check:auth-boundary`（`build` 会自动跑）；白名单只放「只读快照 / 纯数据」，不要把带 I/O 或凭据的模块加进去 |
+| 加 / 删语言 | 改 `registry.ts` + 字典 + `_locales` → `npm run check:i18n` → `npm run typecheck`（详见 `docs/I18N_LOCALE_REGISTRY.md`） |
 | 改品牌名 / 短描述 / 标语 | `store/listing.md` 与 `public/_locales/{en,zh_CN}/messages.json` 必须**逐字符一致**（其余 8 种语言的 `public/_locales/<id>/messages.json` 是各自翻译，不参与这条约束；所有 `_locales` 的 extName / extDescription 长度上限由 `npm run check:i18n` 断言）；然后 `node scripts/store-screenshots/promo.mjs` 重出宣传图 |
 | 改 promo 版式 / 标语 | `node scripts/store-screenshots/promo.mjs` |
 | 加 / 换商店截图张数 | 同时改 `shoot.mjs` 的 `STEPS` 分支、`frame.mjs` 的 `SHOTS` 表、`frame.html` 的 `SHOTS` 表（虚拟域名 / 主题）、`store/README.md` 与 `scripts/store-screenshots/README.md` 的表格 |
@@ -153,5 +167,6 @@ ls .output/chrome-mv3/manifest.json                          # ④ 的前置：�
 
 | 日期 | 变更 |
 |------|------|
+| 2026-12-14 | 补登三个已存在的脚本：`check-auth-boundary.ts`（§2.5，`build` 前置）、`check-i18n.ts`（§2.5）、`mock-official-api.mjs`（§2.5）；工具矩阵从 8 项扩到 11 项，修正「已知问题 #2」里 npm 入口的描述 |
 | 2026-06 | 首次梳理并落盘：登记 6 个脚本 + 4 项设计 / 文案资产，记录 8 个已知问题（**均未修复**，仅登记） |
 | 2026-06 | 清理：删除 `design/smiley/`（2 个笑脸组件存档）与 `smiley-preview.html`（预览沙盒）——灵动岛方案移除后已成孤儿；删除已过期的 `CLAUDE.md`；清理仓库内散落的 `.DS_Store`（均未入库，`.gitignore` 已覆盖）。已知问题由 8 条降至 6 条 |

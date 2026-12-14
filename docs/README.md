@@ -1,73 +1,48 @@
-# AIction 文档
+# AIction 扩展文档
 
-本目录包含项目的详细文档资源。
+本目录是 `aiction-browser`（公开仓库）的长期文档。**开发规范的唯一权威是 [`../AGENTS.md`](../AGENTS.md)**，
+这里放的是「改某块代码之前必须读」的专题文档与素材索引。
 
-## 目录结构
+## 目录
 
 ```
 docs/
-├── README.md          # 本文档索引
-├── ANALYTICS.md       # 数据埋点总览（长期维护，改埋点必须同步）
-├── OPTIONS_UI.md      # 设置页 UI 设计规范（长期维护，改设置页 UI 必读）
-├── TOOLING.md         # 素材与设计工具总览（生成图标 / 商店截图 / 宣传图 / 文案）
-├── I18N_LOCALE_REGISTRY_PLAN.md # i18n 语言注册表重构方案（枚举集中化 + 跟随浏览器）
-├── PRIVACY_POLICY.md  # 隐私政策
-└── images/            # 文档图片资源
+├── README.md              # 本文档索引（含维护约定）
+├── ANALYTICS.md           # 埋点总览：机制 / 事件清单 / 属性规范 / 维护流程
+├── OPTIONS_UI.md          # 设置页 UI 规范与变更记录
+├── TOOLING.md             # 素材与设计工具总览（图标 / 截图 / 宣传图 / 文案）
+├── I18N_LOCALE_REGISTRY.md  # i18n 语言真源（registry）与加语言流程
+├── PRIVACY_POLICY.md      # 隐私政策（与官网同步的真源）
+├── gemini-promo-brief.md  # 宣传图设计简报（配色 / 标语清单）
+└── images/options-ui/     # 设置页改造前后对比图（手工截，无脚本）
 ```
 
-## 文档说明
+## 何时读哪一份
 
-### [ANALYTICS.md](./ANALYTICS.md)
+| 你要做的事 | 先读 | 关键约束 |
+|---|---|---|
+| 新增 / 修改埋点 | [ANALYTICS.md](./ANALYTICS.md) | 每个事件的属性、触发点、变更记录都要同步；禁用自由文本；出口有 `sanitizeProperties()` 护栏 |
+| 改设置页（`src/entrypoints/options/`）任何 UI | [OPTIONS_UI.md](./OPTIONS_UI.md) | 即时保存 vs 草稿的判定标准、卡片级保存条、行式版面、`SettingRow`/`SaveBar` 用法 |
+| 加语言 / 改语言匹配逻辑 | [I18N_LOCALE_REGISTRY.md](./I18N_LOCALE_REGISTRY.md) | 语言清单只能存在于 `src/shared/i18n/registry.ts`；跑 `npm run check:i18n` |
+| 写素材 / 设计脚本，或改版后重拍 | [TOOLING.md](./TOOLING.md) | 先查工具矩阵与「改了什么要跑哪个」；`playwright`/`sharp` 的坑写在 §3 |
+| 改数据流、权限、遥测 | [PRIVACY_POLICY.md](./PRIVACY_POLICY.md) | 改完必须同步官网 `aiction-website/src/content/privacy/{en,zh}.md` 与 `about.telemetryDesc` 文案 |
+| 出商店素材 / 改品牌文案 | [../store/README.md](../store/README.md)、[../store/listing.md](../store/listing.md)、[gemini-promo-brief.md](./gemini-promo-brief.md) | 名称与短描述须与 `public/_locales/*` 逐字符一致；不要罗列第三方厂商名 |
 
-数据埋点（PostHog）长期维护文档，包含：
-- 采集机制（SDK / background HTTP 两条通道、匿名 ID、遥测开关、隐私边界）
-- 现存事件清单（事件名 / 属性 / 触发位置 / 用途）
-- 属性规范（禁用自由文本、命名约定）
-- 建议新增埋点（P0–P3，含激活漏斗与用户自定义 Actions）
-- 埋点维护流程与变更记录
+## 与仓库根文档的分工
 
-**新增 / 修改埋点后必须同步更新此文档。**
+- [`../AGENTS.md`](../AGENTS.md)：开发规范、目录结构、工程纪律、公开/私有边界。**冲突时以它为准**。
+  [`../CLAUDE.md`](../CLAUDE.md) 只是指向它的指针。
+- [`../README.md`](../README.md) / [`../README.zh-CN.md`](../README.zh-CN.md)：面向用户的介绍与安装说明
+  （功能描述的真源；官网文案以它为准）。
+- `../store/`：上架素材与文案定稿（含拒审记录）。
+- `../scripts/store-screenshots/README.md`：截图流水线的操作细节。
+- `.output/release-notes-*.md`：本地构建产物里的发布说明，**不入库**，不要当文档索引。
 
-### [images/](./images/)
+## 维护约定
 
-文档里手工截的图片资源。当前只剩 `images/options-ui/`（设置页改造前 / 后对比图），由
-[OPTIONS_UI.md](./OPTIONS_UI.md) 引用。README 配图与商店素材都在 `store/`，不放在这里。
-
-### [OPTIONS_UI.md](./OPTIONS_UI.md)
-
-设置页 UI 设计规范（长期维护），包含：
-- 现状问题清单（版面 / 层级 / 一致性 / 交互）
-- 设计决策：蓝色唯一主色、全宽行式版面、**即时保存 vs 草稿保存的判定标准**、卡片级保存条、分区切换 + 滚动归零 + hash 深链
-- 各分区规格（哪张卡有保存条、哪些操作即时生效）
-- 组件层与 token 规划、实现细则（草稿钩子、与 `shared/ui` 的边界、埋点注意事项）
-- 分阶段实施计划与「新增设置项检查清单」
-
-**改动 `src/entrypoints/options/` 下任何 UI 之前必读。**
-
-### [TOOLING.md](./TOOLING.md)
-
-素材与设计工具总览（长期维护），包含：
-- 工具矩阵：6 个脚本（图标生成 / 图标库打包 / 图标库校验 / 截图拍摄 / 截图合成 / 宣传图）+ 2 项文案 / 设计输入资产
-- 每个工具的入口命令、输入产物、关键参数与环境变量
-- 已知问题清单（依赖挂在 `/tmp`、`data-ready` 死代码、清单硬编码等，**均未修复**）
-- 「改了什么要重跑哪个工具」对照表 + 环境自检命令
-
-**在写新的素材 / 设计脚本之前必读，避免重复造轮子。**
-
-### [I18N_LOCALE_REGISTRY_PLAN.md](./I18N_LOCALE_REGISTRY_PLAN.md)
-
-i18n 语言注册表重构方案（把语言清单收敛到唯一真源），包含：
-- 现状盘点：语言清单散落 5 处、`UNSUPPORTED_CHINESE_SCRIPT` 黑名单与「中文优先」的 bug 风险
-- 目标结构：`src/shared/i18n/registry.ts` 作为唯一真源，`Locale` / 校验 / 选项 / 提示词名全部派生
-- 通用匹配算法（书写系统淘汰 + 打分）与「跟随浏览器」判定规则
-- 五处枚举收敛对照表、设置页控件由分段改下拉
-- 验证门禁（`scripts/check-i18n.ts`）、分阶段提交计划、迁移与「加一门语言」checklist
-
-**加语言 / 改语言判定逻辑之前必读。**
-
-## 相关文档
-
-项目根目录还有以下文档：
-- [README.md](../README.md) — 项目介绍（英文）
-- [README.zh-CN.md](../README.zh-CN.md) — 项目介绍（中文）
-- [AGENTS.md](../AGENTS.md) — 项目代理说明（**开发规范的唯一权威来源**；根的 `CLAUDE.md` 只是指向它的指针）
+1. **改动即同步**：埋点、设置页卡片、语言清单、素材脚本、数据流这五类改动，各自必须在同一次提交里更新对应文档。
+2. **不写会话快照**：文档只写仍然成立的机制、判定与检查清单；某次排查的过程、当时的数字交给 git 历史。
+3. **不写商业数据**：价目、额度、风控阈值与后端实现细节属于私有仓库（`aiction-api/docs/`），这里只写占位或引用。
+4. **过时内容直接删**：整段被实现取代的推导可以删掉，只保留结论与「为什么当初这么定」；
+   需要完整留档的靠 git 历史（工作区不再有 `废弃/` 归档目录）。
+5. **文档版本号跟着代码走**：文档头部的「最后更新 / 对照版本」在改内容时一并改，别让它停在旧版本上。
