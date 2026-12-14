@@ -481,7 +481,9 @@ async function handleRequest(req, res) {
       if (!userId) {
         userId = `user_${randomUUID()}`
         state.deviceUser.set(deviceId, userId)
-        state.users.set(userId, { email: "u***@example.com", plan: pending.plan, createdAt: nowIso() })
+        // 邮箱写**完整**的假地址：契约已取消打码（后端 d7be117 / 客户端 5a4e4ac），
+        // 这里再写 `u***@example.com` 会让人以为客户端还在打码。
+        state.users.set(userId, { email: "dev.user@example.com", plan: pending.plan, createdAt: nowIso() })
       }
 
       const accessToken = mintAccess({ kind: "user", principalId: userId, deviceId })
