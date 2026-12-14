@@ -40,7 +40,7 @@ function snapshotOf(state: AuthState, extra: Partial<AuthSnapshot> = {}): AuthSn
 describe("resolveActiveProvider", () => {
   it("M2（已接线）→ 已登录走官方服务；注入 false 可回滚到 BYOK", () => {
     const settings = settingsWith()
-    const snapshot = snapshotOf("signed-in", { email: "u***@example.com" })
+    const snapshot = snapshotOf("signed-in", { email: "user@example.com" })
 
     // 默认取构建期常量（M2 = true）
     expect(resolveActiveProvider(settings, snapshot)).toMatchObject({ id: OFFICIAL_PROVIDER_ID, kind: "official" })
@@ -51,7 +51,7 @@ describe("resolveActiveProvider", () => {
   it("链路接线后：已登录 + 未显式关闭官方服务 → 官方 provider", () => {
     const provider = resolveActiveProvider(
       settingsWith(),
-      snapshotOf("signed-in", { email: "u***@example.com" }),
+      snapshotOf("signed-in", { email: "user@example.com" }),
       { officialEnabled: true }
     )
 

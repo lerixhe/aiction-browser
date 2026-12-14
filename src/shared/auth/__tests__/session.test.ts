@@ -69,13 +69,13 @@ const tokenExchangeOk = () =>
     refresh_token: "rt-login",
     token_type: "Bearer",
     expires_in: 900,
-    user: { id: "user-1", email: "u***@example.com" },
+    user: { id: "user-1", email: "user@example.com" },
     plan: "free"
   })
 
 const entitlementsOk = (plan = "pro", limit = 1000, used = 250) =>
   jsonResponse(200, {
-    principal: { kind: "user", id: "user-1", email: "u***@example.com" },
+    principal: { kind: "user", id: "user-1", email: "user@example.com" },
     plan,
     subscription: { status: "active", provider: "none", period_end: null, cancel_at_period_end: false, manage_url: null },
     quota: { unit: "tokens", limit, used, reserved: 0, reset_at: "2026-12-01T00:00:00Z", window: "subscription" },
@@ -250,7 +250,7 @@ describe("signIn", () => {
       state: "signed-in",
       plan: "pro",
       principalKind: "user",
-      email: "u***@example.com"
+      email: "user@example.com"
     })
     expect(snapshot?.quota?.usedRatio).toBeCloseTo(0.25)
 

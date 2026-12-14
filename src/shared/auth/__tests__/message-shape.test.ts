@@ -52,7 +52,7 @@ function collectKeys(value: unknown, acc: string[] = []): string[] {
 const fullSnapshot: AuthSnapshot = {
   state: "signed-in",
   principalKind: "user",
-  email: "u***@example.com",
+  email: "user@example.com",
   plan: "pro",
   quota: { usedRatio: 0.42, resetAt: "2026-12-01T00:00:00Z" },
   officialModel: "aiction-fast",
@@ -60,7 +60,7 @@ const fullSnapshot: AuthSnapshot = {
 }
 
 const fullEntitlements = parseEntitlements({
-  principal: { kind: "user", id: "user-1", email: "u***@example.com" },
+  principal: { kind: "user", id: "user-1", email: "user@example.com" },
   plan: "pro",
   subscription: { status: "active", provider: "paddle", period_end: "2026-12-01T00:00:00Z", cancel_at_period_end: false, manage_url: null },
   quota: { unit: "tokens", limit: 1000, used: 420, reserved: 0, reset_at: "2026-12-01T00:00:00Z", window: "subscription" },

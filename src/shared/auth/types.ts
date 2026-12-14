@@ -76,7 +76,7 @@ export type PrincipalKind = "user" | "device"
 export interface Principal {
   kind: PrincipalKind
   id: string
-  /** 服务端已打码的邮箱，如 `u***@example.com`；UI 直接展示，**不要再加工** */
+  /** 完整邮箱，如 `user@example.com`；UI 直接展示，**不要再加工** */
   email?: string
   createdAt?: string
 }
@@ -252,7 +252,7 @@ export type AuthState = "signed-out" | "anonymous" | "signed-in"
 export interface AuthSnapshot {
   state: AuthState
   principalKind?: PrincipalKind
-  /** 已打码的邮箱 */
+  /** 完整邮箱 */
   email?: string
   plan: PlanId
   /** 只给 UI 画进度条；`null` = 还没拿到（渲染成未知，不要当成 0%） */

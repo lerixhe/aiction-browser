@@ -43,7 +43,7 @@ function written(snapshot: unknown) {
 const signedIn = (updatedAt: number) => ({
   state: "signed-in" as const,
   plan: "pro" as const,
-  email: "u***@example.com",
+  email: "user@example.com",
   updatedAt
 })
 

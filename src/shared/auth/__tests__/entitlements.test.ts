@@ -20,7 +20,7 @@ import { installFetchStub, jsonResponse } from "./fetch-stub"
 const originalFetch = globalThis.fetch
 
 const fullResponse = {
-  principal: { kind: "user", id: "user-1", email: "u***@example.com", created_at: "2026-01-01T00:00:00Z" },
+  principal: { kind: "user", id: "user-1", email: "user@example.com", created_at: "2026-01-01T00:00:00Z" },
   plan: "pro",
   subscription: {
     status: "active",
@@ -63,7 +63,7 @@ describe("parseEntitlements", () => {
   it("完整响应：snake_case → camelCase 全量映射", () => {
     const parsed = parseEntitlements(fullResponse)
     expect(parsed).toMatchObject({
-      principal: { kind: "user", id: "user-1", email: "u***@example.com", createdAt: "2026-01-01T00:00:00Z" },
+      principal: { kind: "user", id: "user-1", email: "user@example.com", createdAt: "2026-01-01T00:00:00Z" },
       plan: "pro",
       subscription: {
         status: "active",
@@ -190,7 +190,7 @@ describe("entitlementsToSnapshot", () => {
     const snapshot = entitlementsToSnapshot(parseEntitlements(fullResponse)!)
     expect(snapshot.plan).toBe("pro")
     expect(snapshot.principalKind).toBe("user")
-    expect(snapshot.email).toBe("u***@example.com")
+    expect(snapshot.email).toBe("user@example.com")
     expect(snapshot.quota).toEqual({ usedRatio: 0.25, resetAt: "2026-12-01T00:00:00Z" })
   })
 
