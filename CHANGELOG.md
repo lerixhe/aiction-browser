@@ -7,9 +7,10 @@
 跨仓库的产品版本对照（api / admin / website / browser）只在维护者本地的私有仓库台账里
 （本仓库是公开仓库，商业与后端内部文档不入库，见 `AGENTS.md` 的「仓库边界」）。语义化版本。
 
-## [0.7.0] - 未发版（代码在 `master`）
+## [0.7.0] - 2026-12-14
 
-官方服务（`api.aiction.app`）这一整套能力进插件。**尚未提商店审核**，因此官网 hero 仍写 `v0.6.0`。
+官方服务（`api.aiction.app`）这一整套能力进插件。**GitHub Release 已发，尚未提商店审核**，
+因此官网 hero 仍写 `v0.6.0`；发版流程见 [`docs/RELEASE.md`](./docs/RELEASE.md)。
 
 ### 新增
 

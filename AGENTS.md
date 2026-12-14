@@ -17,6 +17,7 @@ AI 调用统一走 Vercel AI SDK：`shared/model-provider.ts` 按 provider 的 `
 | `build` / `zip` | `.output/chrome-mv3` | 真实网关 `api.aiction.app` |
 
 - **除发布新版本外，一律 `build:dev`**。`build` 只用于出上架包与商店素材（`npm run screenshots` 读的就是 `.output/chrome-mv3`）。
+  **发版走固定流程**（先 tag → 再从 tag 构建 → zip 作附件 → 正文按 CHANGELOG）：见 [`docs/RELEASE.md`](./docs/RELEASE.md)。
 - 差异是**构建期常量**：`src/shared/auth/config.ts` 的 `API_BASE` / `AUTHORIZE_BASE` / `WEB_BASE`。
   prod 包点「登录」打开的是线上授权页，本地 mock 一条请求都收不到——这是「点了没反应」的头号原因。
 - dev 包的 manifest `name` 带 `(dev)` 后缀（`wxt.config.ts` 的 `manifest` 函数分支），
@@ -41,6 +42,7 @@ AI 调用统一走 Vercel AI SDK：`shared/model-provider.ts` 按 provider 的 `
 | 设置页 UI（`entrypoints/options/`） | 先读 `docs/OPTIONS_UI.md`（行式布局、即时 vs 草稿、行 i18n、§7 新增设置项清单） |
 | PostHog 埋点 | `docs/ANALYTICS.md` §2 事件清单 + §8 变更记录；必要时 `docs/PRIVACY_POLICY.md` 与 `about.telemetryDesc` 文案 |
 | 素材工具 | `docs/TOOLING.md`（§1 工具矩阵、§3 已知未修问题、§6 变更记录） |
+| 发版 / 提版本号 | `docs/RELEASE.md`（顺序、附件命名、release 正文）与 `CHANGELOG.md` 同版本条目 |
 | 界面语言 | 见下文「i18n」三处改动 |
 | 账号 / 登录（`src/shared/auth/**`、`ProviderConfig.kind`） | 先读私有后端仓库的 `docs/LOGIN_IMPL_SPEC.md`（as-built 规格，不在本仓库）与 `docs/AUTH_PRIMER.md`；动了 auth 模块导出面要同步 `scripts/check-auth-boundary.ts` 的白名单 |
 | 订阅 / 套餐 / 官方模型（`shared/auth/{meta,models,usage,billing,official-model,upgrade-watch}.ts`） | 同上，见 SPEC §17.2「评审沉淀的纪律」；**价目与额度数值只来自服务端下发，仓库里不写定价**；模型 id 只认 `/v1/models` |

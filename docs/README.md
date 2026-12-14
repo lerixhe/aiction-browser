@@ -8,6 +8,7 @@
 ```
 docs/
 ├── README.md              # 本文档索引（含维护约定）
+├── RELEASE.md             # 发版流程（先 tag → 再构建 → 附件命名 → release 正文口径）
 ├── ANALYTICS.md           # 埋点总览：机制 / 事件清单 / 属性规范 / 维护流程
 ├── OPTIONS_UI.md          # 设置页 UI 规范与变更记录
 ├── TOOLING.md             # 素材与设计工具总览（图标 / 截图 / 宣传图 / 文案）
@@ -26,6 +27,7 @@ docs/
 | 加语言 / 改语言匹配逻辑 | [I18N_LOCALE_REGISTRY.md](./I18N_LOCALE_REGISTRY.md) | 语言清单只能存在于 `src/shared/i18n/registry.ts`；跑 `npm run check:i18n` |
 | 写素材 / 设计脚本，或改版后重拍 | [TOOLING.md](./TOOLING.md) | 先查工具矩阵与「改了什么要跑哪个」；`playwright`/`sharp` 的坑写在 §3 |
 | 改数据流、权限、遥测 | [PRIVACY_POLICY.md](./PRIVACY_POLICY.md) | 改完必须同步官网 `aiction-website/src/content/privacy/{en,zh}.md` 与 `about.telemetryDesc` 文案 |
+| 发版 / 出正式包 | [RELEASE.md](./RELEASE.md) | **先打 tag 再从 tag 构建**；包名 `aiction-browser-<version>-chrome.zip`；release 正文只从 `CHANGELOG.md` 派生 |
 | 出商店素材 / 改品牌文案 | [../store/README.md](../store/README.md)、[../store/listing.md](../store/listing.md)、[gemini-promo-brief.md](./gemini-promo-brief.md) | 名称与短描述须与 `public/_locales/*` 逐字符一致；不要罗列第三方厂商名 |
 
 ## 与仓库根文档的分工
