@@ -22,13 +22,15 @@ import { resolveActiveProvider } from "@/shared/provider-resolve"
 import { getActiveProvider } from "@/shared/storage"
 import type { ExtensionSettings } from "@/shared/types"
 import { ConfirmDialog } from "./ConfirmDialog"
-import { Button, FieldGroup, Hint, SectionCard, SegmentedControl, SelectField, SettingRow, Skeleton } from "./ui"
+import { Button, FieldGroup, Hint, SectionCard, SegmentedControl, SelectField, SettingRow, Skeleton, SubGroup } from "./ui"
 import { SubscriptionCard } from "./SubscriptionCard"
 import { UsageTrendCard } from "./UsageTrendCard"
 
 interface AccountSectionProps {
   settings: ExtensionSettings
   saveSettingsNow: (updater: (current: ExtensionSettings) => ExtensionSettings) => void
+  /** 跳到 API 提供商分区；add = 同时打开新增提供商弹层，manage = 定位到当前启用的提供商 */
+  onOpenProviders: (mode: "add" | "manage") => void
 }
 
 type EngineChoice = "official" | "byok"
@@ -46,7 +48,7 @@ const MSG = MESSAGE_TYPES
  * 2. `/v1/me` 失败不降级：plan 保留旧值，只在卡片里给一行提示；
  * 3. `past_due` 给「管理订阅」，不给「升级」。
  */
-export function AccountSection({ settings, saveSettingsNow }: AccountSectionProps) {
+export function AccountSection({ settings, saveSettingsNow, onOpenProviders }: AccountSectionProps) {
   const { t, locale } = useI18n()
   const { snapshot, loading } = useAuthSnapshot()
 
@@ -305,7 +307,8 @@ export function AccountSection({ settings, saveSettingsNow }: AccountSectionProp
   const engineRow = OFFICIAL_AI_ENABLED ? (
     <SettingRow
       title={t("options.account.engineTitle")}
-      desc={officialReady ? t("options.account.engineDesc") : t("options.account.engineOfficialLocked")}>
+      desc={officialReady ? t("options.account.engineDesc") : t("options.account.engineOfficialLocked")}
+      titleId="account-engine-title">
       <SegmentedControl
         value={engineValue}
         ariaLabel={t("options.account.engineTitle")}
@@ -341,11 +344,13 @@ export function AccountSection({ settings, saveSettingsNow }: AccountSectionProp
   }, [refreshEntitlements])
 
   /**
-   * 官方模型选择（M3，契约 §5.1）：白名单由 background 下发，**已按当前档位过滤**——
-   * 客户端不写死模型名，也不自己算「哪个档能用哪个模型」（那份推导只能出现在一处）。
+   * 引擎的从属行（父项是 AI 引擎）：
+   * - 官方服务 → 官方模型选择（M3，契约 §5.1：白名单由 background 下发，已按当前档位过滤——
+   *   客户端不写死模型名，也不自己算「哪个档能用哪个模型」，那份推导只能出现在一处）；
+   * - 我的 API Key → API 提供商入口；没有提供商时直接引导添加。
    */
-  const modelRow =
-    OFFICIAL_AI_ENABLED && signedIn ? (
+  const engineChildRow =
+    engineValue === "official" ? (
       <OfficialModelRow
         value={settings.officialModel}
         plan={snapshot.plan}
@@ -359,7 +364,25 @@ export function AccountSection({ settings, saveSettingsNow }: AccountSectionProp
           })
         }}
       />
-    ) : null
+    ) : (
+      <SettingRow
+        title={t("options.account.providerTitle")}
+        desc={activeByok ? t("options.account.providerDesc") : t("options.account.providerMissingDesc")}>
+        <div className="opt-account-inline">
+          {activeByok ? (
+            <span className="opt-account-plan-name" title={activeByok.name}>
+              {activeByok.name || t("options.connection.customProvider")}
+            </span>
+          ) : null}
+          <Button
+            variant={activeByok ? "secondary" : "primary"}
+            size="sm"
+            onClick={() => onOpenProviders(activeByok ? "manage" : "add")}>
+            {activeByok ? t("options.account.manageProviders") : t("options.account.addProvider")}
+          </Button>
+        </div>
+      </SettingRow>
+    )
 
   return (
     <>
@@ -374,7 +397,7 @@ export function AccountSection({ settings, saveSettingsNow }: AccountSectionProp
             />
           ) : null}
           {engineRow}
-          {modelRow}
+          <SubGroup labelledBy="account-engine-title">{engineChildRow}</SubGroup>
         </FieldGroup>
       </SectionCard>
 

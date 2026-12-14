@@ -203,9 +203,25 @@ export default function OptionsPage() {
     providerManager.setSelectedProviderId(null)
   }
 
+  /** 账号页「我的 API Key」入口：切到 API 提供商分区，按需打开新增弹层或定位当前提供商 */
+  const openProviderSettings = (mode: "add" | "manage") => {
+    setActiveSection("connection")
+    if (mode === "add") {
+      providerManager.openCreateProvider()
+    } else if (settings.activeProviderId) {
+      providerManager.setSelectedProviderId(settings.activeProviderId)
+    }
+  }
+
   const sectionContent: Record<Section, () => JSX.Element> = {
     appearance: () => <AppearanceSection settings={settings} saveSettingsNow={saveSettingsNow} />,
-    account: () => <AccountSection settings={settings} saveSettingsNow={saveSettingsNow} />,
+    account: () => (
+      <AccountSection
+        settings={settings}
+        saveSettingsNow={saveSettingsNow}
+        onOpenProviders={openProviderSettings}
+      />
+    ),
     connection: renderConnection,
     actions: () => <ActionsSection settings={settings} saveSettingsNow={saveSettingsNow} />,
     systemPrompt: () => <SystemPromptSection settings={settings} saveSettingsNow={saveSettingsNow} />,
