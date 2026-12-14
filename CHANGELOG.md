@@ -4,10 +4,10 @@
 （`wxt.config.ts` 不再写死，WXT 直接读它）；仓库 HEAD 可以领先商店已上架版本，
 **上架包编号必须大于商店里的当前版本**才能提交审核。
 
-跨仓库的产品版本对照（api / admin / website / browser）见
-[`../aiction-api/deploy/RELEASES.md`](../aiction-api/deploy/RELEASES.md)。语义化版本。
+跨仓库的产品版本对照（api / admin / website / browser）只在维护者本地的私有仓库台账里
+（本仓库是公开仓库，商业与后端内部文档不入库，见 `AGENTS.md` 的「仓库边界」）。语义化版本。
 
-## [0.7.0] - 未发版（代码在 `main`）
+## [0.7.0] - 未发版（代码在 `master`）
 
 官方服务（`api.aiction.app`）这一整套能力进插件。**尚未提商店审核**，因此官网 hero 仍写 `v0.6.0`。
 
