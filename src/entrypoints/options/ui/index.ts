@@ -17,4 +17,4 @@ export {
   cx,
   type ButtonVariant
 } from "./primitives"
-export { PageShell, SaveBar, SectionCard, SettingRow } from "./shell"
+export { PageShell, SaveBar, SectionCard, SettingRow, SubGroup } from "./shell"

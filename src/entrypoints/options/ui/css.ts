@@ -289,7 +289,8 @@ export function createOptionsCss(theme: UiTheme): string {
   }
 
   .opt-row + .opt-row,
-  .opt-group-title + .opt-row + .opt-row {
+  .opt-group-title + .opt-row + .opt-row,
+  .opt-subgroup + .opt-row {
     border-top: 1px solid ${theme.border.hairline};
   }
 
@@ -345,6 +346,25 @@ export function createOptionsCss(theme: UiTheme): string {
     flex-direction: column;
     gap: 8px;
     width: 100%;
+  }
+
+  /* 从属设置组：淡边框容器，挂在父设置行下方。
+     弱描边 + 淡底 + 圆角把子项包成一个整体，表达父子归属关系；
+     框内仍沿用行式布局与行间分隔线。 */
+  .opt-subgroup {
+    margin: -6px 0 4px;
+    padding: 0 16px;
+    border: 1px solid ${theme.border.default}99;
+    border-radius: ${optSize.controlRadius}px;
+    background: ${theme.bg.surfaceAlt};
+  }
+
+  .opt-subgroup > .opt-row {
+    padding: 11px 0;
+  }
+
+  .opt-subgroup > .opt-row + .opt-row {
+    border-top: 1px solid ${theme.border.hairline};
   }
 
   /* ── 控件 ───────────────────────────────────────────── */

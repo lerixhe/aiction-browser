@@ -12,6 +12,8 @@ import { cx, Button } from "./primitives"
 
 interface SettingRowProps {
   title?: string
+  /** 标题元素 id，供从属分组 `aria-labelledby` 引用 */
+  titleId?: string
   desc?: ReactNode
   htmlFor?: string
   /** fixed（380，默认）/ narrow（≤240，开关类）/ wide（跨列占满剩余宽度） */
@@ -27,7 +29,7 @@ interface SettingRowProps {
  * 左 = 标题（13/500）+ 说明（12/secondary，≤70ch），右 = 控件（默认 380px）。
  * 宽控件（textarea / chips / 滑条）用 `width="wide"` 跨列，否则会被压成多行。
  */
-export function SettingRow({ title, desc, htmlFor, width = "fixed", stack, children }: SettingRowProps) {
+export function SettingRow({ title, titleId, desc, htmlFor, width = "fixed", stack, children }: SettingRowProps) {
   return (
     <div
       className={cx(
@@ -40,17 +42,37 @@ export function SettingRow({ title, desc, htmlFor, width = "fixed", stack, child
         <div className="opt-row-text">
           {title ? (
             htmlFor ? (
-              <label className="opt-row-title" htmlFor={htmlFor}>
+              <label className="opt-row-title" id={titleId} htmlFor={htmlFor}>
                 {title}
               </label>
             ) : (
-              <span className="opt-row-title">{title}</span>
+              <span className="opt-row-title" id={titleId}>{title}</span>
             )
           ) : null}
           {desc ? <p className="opt-row-desc">{desc}</p> : null}
         </div>
       ) : null}
       <div className="opt-row-ctl">{children}</div>
+    </div>
+  )
+}
+
+// ── SubGroup ──────────────────────────────────────────────────────────────
+
+interface SubGroupProps {
+  /** 父设置行标题的 id（作为 `role="group"` 的可访问名称） */
+  labelledBy?: string
+  children: ReactNode
+}
+
+/**
+ * 从属设置组：视觉上缩进并用左侧竖线挂在父设置行下方，
+ * 表明组内各行由父项（例如语音引擎）决定或随其切换。
+ */
+export function SubGroup({ labelledBy, children }: SubGroupProps) {
+  return (
+    <div className="opt-subgroup" role="group" aria-labelledby={labelledBy}>
+      {children}
     </div>
   )
 }

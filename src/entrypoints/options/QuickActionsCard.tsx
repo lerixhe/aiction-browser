@@ -7,7 +7,7 @@ import { useUiThemeName } from "@/shared/ui/theme"
 import { ToggleSwitch } from "@/shared/ui/toggle-switch"
 import { uiThemes } from "@/shared/ui/tokens"
 import type { ExtensionSettings, QuickAction, TtsProvider, TtsSettings, TtsSynthesizeResponse } from "@/shared/types"
-import { Button, FieldGroup, SectionCard, SelectField, SettingRow, StatusMessage } from "./ui"
+import { Button, FieldGroup, SectionCard, SelectField, SettingRow, StatusMessage, SubGroup } from "./ui"
 
 interface QuickActionsCardProps {
   settings: ExtensionSettings
@@ -133,10 +133,14 @@ export function QuickActionsCard({ settings, saveSettingsNow }: QuickActionsCard
           </SettingRow>
         ))}
 
-        {/* 朗读引擎设置：仅当「朗读」快捷操作启用时显示 */}
+        {/* 朗读引擎设置：仅当「朗读」快捷操作启用时显示。
+            引擎是父项，语音 / 语速 / 自动匹配语言是从属配置（SubGroup 缩进 + 左侧竖线）。 */}
         {speakTextEnabled ? (
           <>
-            <SettingRow title={t("options.actions.tts.engine")} desc={t("options.actions.tts.edgeHint")}>
+            <SettingRow
+              title={t("options.actions.tts.engine")}
+              desc={t("options.actions.tts.edgeHint")}
+              titleId="tts-engine-title">
               <SelectField
                 value={settings.tts.provider}
                 ariaLabel={t("options.actions.tts.engine")}
@@ -148,8 +152,9 @@ export function QuickActionsCard({ settings, saveSettingsNow }: QuickActionsCard
               />
             </SettingRow>
 
-            {settings.tts.provider === "edge" ? (
-              <SettingRow title={t("options.actions.tts.voice")} desc={t("options.actions.tts.voiceDesc")}>
+            <SubGroup labelledBy="tts-engine-title">
+              {settings.tts.provider === "edge" ? (
+                <SettingRow title={t("options.actions.tts.voice")} desc={t("options.actions.tts.voiceDesc")}>
                   <SelectField
                     value={settings.tts.edgeVoice}
                     ariaLabel={t("options.actions.tts.voice")}
@@ -180,36 +185,37 @@ export function QuickActionsCard({ settings, saveSettingsNow }: QuickActionsCard
                         : t("options.actions.tts.preview")}
                   </Button>
                 </SettingRow>
-            ) : null}
+              ) : null}
 
-            <SettingRow
-              title={t("options.actions.tts.rate")}
-              desc={`${settings.tts.rate.toFixed(2)}x`}
-              width="wide">
-              <input
-                type="range"
-                className="opt-range"
-                min={0.5}
-                max={2}
-                step={0.05}
-                value={settings.tts.rate}
-                aria-label={t("options.actions.tts.rate")}
-                onChange={(event) => updateTts({ rate: Number(event.target.value) })}
-              />
-            </SettingRow>
-
-            {settings.tts.provider === "edge" ? (
               <SettingRow
-                title={t("options.actions.tts.autoLocale")}
-                desc={t("options.actions.tts.autoLocaleHint")}
-                width="narrow">
-                <ToggleSwitch
-                  checked={settings.tts.autoLocale}
-                  onChange={() => updateTts({ autoLocale: !settings.tts.autoLocale })}
-                  theme={theme}
+                title={t("options.actions.tts.rate")}
+                desc={`${settings.tts.rate.toFixed(2)}x`}
+                width="wide">
+                <input
+                  type="range"
+                  className="opt-range"
+                  min={0.5}
+                  max={2}
+                  step={0.05}
+                  value={settings.tts.rate}
+                  aria-label={t("options.actions.tts.rate")}
+                  onChange={(event) => updateTts({ rate: Number(event.target.value) })}
                 />
               </SettingRow>
-            ) : null}
+
+              {settings.tts.provider === "edge" ? (
+                <SettingRow
+                  title={t("options.actions.tts.autoLocale")}
+                  desc={t("options.actions.tts.autoLocaleHint")}
+                  width="narrow">
+                  <ToggleSwitch
+                    checked={settings.tts.autoLocale}
+                    onChange={() => updateTts({ autoLocale: !settings.tts.autoLocale })}
+                    theme={theme}
+                  />
+                </SettingRow>
+              ) : null}
+            </SubGroup>
           </>
         ) : null}
       </FieldGroup>

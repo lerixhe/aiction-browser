@@ -7,7 +7,7 @@
 
 | 项目 | 值 |
 |------|-----|
-| 最后更新 | 2026-12-14（对照 `package.json` version `0.7.0`（未发版）；免费内测隐藏层见文首说明） |
+| 最后更新 | 2026-12-15（对照 `package.json` version `0.7.0`（未发版）；免费内测隐藏层见文首说明） |
 | 适用范围 | `src/entrypoints/options/`（设置页）；`popup` 与内容脚本**不适用**（见 §8） |
 | 设计状态 | **已实现**（原型见 `docs/images/options-ui/`；实施偏差见 §9） |
 | 相关代码 | `OptionsPage.tsx`、`ui/`（组件层）、`hooks/draft.ts`（草稿钩子）、`AppearanceSection.tsx`、`QuickActionsCard.tsx`、`CustomActionsCard.tsx`、`SystemPromptSection.tsx`、`BackupSection.tsx`、`AboutSection.tsx`、`Provider{List,Editor,SelectModal}.tsx`、`ModelPicker.tsx`、`ModelParamsEditor.tsx`、`ConfirmDialog.tsx`、`useProviderManager.ts`、`src/shared/ui/{tokens,styles,theme}.ts` |
@@ -44,6 +44,7 @@
 - 右栏控件默认宽度 **380px**（`.row-ctl`）；开关类窄控件 240px 以内。
 - **宽控件跨列**：`textarea`、占位符 chips、滑条、长文本说明必须占满剩余宽度，不能塞进 380 栏（否则会折行成三行——原型第一版就是这个错）。
 - 行间距：`padding: 14px 0` + 行间 `1px border.hairline`；分组之间用 `.group > h3`（12px/600/uppercase/`letter-spacing: .04em`）分隔，不再依赖卡片留白。
+- **父子设置**：父项会切换 / 约束下方配置时（如「语音引擎」之于语音、语速、自动匹配语言），从属行用 `SubGroup` 包裹成淡边框容器（弱描边 + 淡底 + 圆角、内边距 16px），整组挂在父行下方，避免被误读成平级设置。
 - 顶栏 = 分区标题 + 一句描述（12→13px）。**卡片内不再重复顶栏标题**（服务端动作、提供商等卡片标题用"卡片级"命名，如「快捷动作」/「自定义动作」）。
 - **卡片描述只写「这张卡里有什么」**，不写保存机制：「即时生效」「无需保存」「需保存」「按钮类操作，即时执行」都是实现层术语（读起来像在替「为什么不给保存按钮」道歉），混在功能描述里还会被 `·` 切成两段。纯即时卡（外观、快捷动作、备份）描述里不带任何机制说明——有没有保存条本身就是信号；混合卡（API 提供商、自定义动作）用**用户动作视角**保留一句指引：「右侧填写接口与参数，改完点「保存」」（按钮名与保存条一致），不用「需保存」。危险区同理：写「删除后无法恢复」，不写「立即生效」（二次确认已经承担了提示）。
 
@@ -135,7 +136,8 @@
 |------|------|
 | `PageShell` | 侧栏 + 顶栏 + 内容列（含 max-width、滚动容器 ref） |
 | `SectionCard` | 卡片外壳：`head`（标题 + 描述 + 右侧操作）/ 可选 `SaveBar` / `body` |
-| `SettingRow` | 行式布局单元：`title` / `desc` / `control` / `width?: "fixed" \| "narrow" \| "wide"` |
+| `SettingRow` | 行式布局单元：`title` / `titleId` / `desc` / `control` / `width?: "fixed" \| "narrow" \| "wide"` |
+| `SubGroup` | 从属设置组：`labelledBy` 指向父行 `titleId`，淡边框容器挂在父设置行下方 |
 | `SaveBar` | 保存条（`dirty` / `onSave` / `onDiscard` / `aria-live`） |
 | `Button` | `variant: primary \| secondary \| ghost \| danger` × `size: sm \| md` |
 | `SegmentedControl` | 少量固定互斥项（外观页**主题**：跟随系统/浅色/深色）。选项来自数据或会随语种增长的（界面语言：自动 + 各 locale）改用 `SelectField` 下拉，见 §2.3 细则 3 |
@@ -226,6 +228,7 @@
 
 | 日期 | 变更 | 说明 |
 |------|------|------|
+| 2026-12-15 | 语音引擎设置改为父子层级 | 「语音引擎」作为父行，语音 / 语速 / 自动匹配语言收进 `SubGroup` 淡边框容器（`role="group"` + `aria-labelledby` 指向引擎行标题）；引擎切换时只替换框内对应的从属行。行为、保存模型与埋点均未变 |
 | 2026-12-14 | 免费内测隐藏层（`FREE_BETA_UI`） | `src/shared/auth/config.ts` 的 `FREE_BETA_UI = true` 时，账号分区只保留登录/登出、AI 引擎、官方模型；套餐徽标、额度条、订阅方案卡、用量趋势卡与 popup 额度百分比一律不渲染，`quota_banner_shown` 曝光埋点同步关闭（否则分母全是看不到额度的人）。改回 `false` 即恢复本文描述的完整形态。 |
 | 2026-12-14 | 账号行显示完整邮箱；官方引擎仅登录可用 | 邮箱取消打码；`officialReady = signedIn`——未登录时点「官方服务」拉起登录，不再静默回退到 BYOK 显示另一套实际流向。 |
 | 2026-10-24 | 账号分区新增两张卡与官方模型选择（M3） | ① 新增「订阅方案」卡（`SubscriptionCard.tsx`）：套餐表由 `/v1/meta.plans` 驱动（**价格与额度只来自服务端**：公开仓库里不写价目表，解析层还会丢掉 0 价档与未知档位）、月付 / 年付分段切换、「选择」→ `CHECKOUT_REQUEST`（由 background 创建会话并打开结算页，扩展内不内嵌支付）、点完在本卡里跑 3s × 100 的 `/v1/me` 轮询（契约 §7.1），档位一变即停并提示「套餐已更新」；降档 / 改卡 / 取消一律落客户门户。② 新增「用量趋势」卡（`UsageTrendCard.tsx`）：内联 SVG 双折线（输入 / 输出），不引图表库；只展示，不参与放行。③ 账号卡新增「官方模型」行：白名单来自 `/v1/models`（background 已按当前档位过滤），写 `settings.officialModel`。④ 「管理订阅」改走 `BILLING_PORTAL_REQUEST`（`manage_url` 优先、否则 `POST /v1/billing/portal`），UI 不再持有外链拼接与 `chrome.tabs` 调用。**全部为即时项（无保存条、不参与 ⌘S）**；7 语言新增 28 个 key；埋点新增 `checkout_started` / `subscription_activated`（见 `docs/ANALYTICS.md` §2.11） |
