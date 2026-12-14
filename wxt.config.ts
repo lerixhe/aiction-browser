@@ -20,7 +20,8 @@ export default defineConfig({
     name: mode === 'development' ? 'AIction (dev)' : '__MSG_extName__',
     description: '__MSG_extDescription__',
     default_locale: 'en',
-    version: '0.6.0',
+    // 不写 version：WXT 直接取 package.json 的 version，避免「manifest 说 0.6.0、
+    // package.json 说 0.7.0」这种两份真源。升版本只改 package.json 一处（见 CHANGELOG.md）。
     // `identity`：官方账号登录（chrome.identity.launchWebAuthFlow 拉起授权页）。
     // 商店审核若问询，描述里写「用于打开官方账号登录页」；作为回滚手段可用
     // 构建期常量 OFFICIAL_AUTH_ENABLED（src/shared/auth/config.ts）关掉入口。
