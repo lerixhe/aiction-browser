@@ -67,7 +67,7 @@ Open a PDF with AIction and selection, actions and chat work inside the document
 ▸ PRIVACY
 With your own API key, the selected text, page content and AI replies travel directly from your browser to the endpoint you configure — they never reach our servers, and we never see your key.
 With the official service, the same content goes to our gateway (api.aiction.app) and is forwarded to the model provider that answers it. Usage is counted to keep the service healthy; message content is not used for analytics. Switch engines at any time.
-We collect only anonymous usage statistics (feature counts, response latency) to improve the extension. You can turn this off at Settings → About.
+We collect only anonymous usage statistics (feature counts, response latency) to improve the extension. You can turn this off at Settings → About. If you uninstall, an optional survey page opens once; it only sends what you choose to fill in.
 
 ▸ OPEN SOURCE
 AIction is released under GPL-3.0. Source code and issue tracker:
@@ -111,7 +111,7 @@ Contact: support@aiction.app
 ▸ 隐私
 使用自己的 API Key 时，选中文字、页面内容与 AI 回复直接从浏览器发往你自己配置的端点，不经过我们的服务器，我们也拿不到你的 Key。
 使用官方服务时，同样的内容会发往我们的网关（api.aiction.app），再由网关转发给作答的模型服务商；网关会记录用量以保障服务稳定，消息内容不用于产品分析。随时可切回自己的 Key。
-我们只收集匿名的使用统计（功能使用次数、响应耗时）来改进产品，可在「设置 → 关于」里随时关闭。
+我们只收集匿名的使用统计（功能使用次数、响应耗时）来改进产品，可在「设置 → 关于」里随时关闭。卸载时会打开一次可选的调研页，只发送您主动填写的内容。
 
 ▸ 开源
 AIction 采用 GPL-3.0 开源协议，源码与问题反馈：

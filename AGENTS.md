@@ -41,6 +41,7 @@ AI 调用统一走 Vercel AI SDK：`shared/model-provider.ts` 按 provider 的 `
 |---|---|
 | 设置页 UI（`entrypoints/options/`） | 先读 `docs/OPTIONS_UI.md`（行式布局、即时 vs 草稿、行 i18n、§7 新增设置项清单） |
 | PostHog 埋点 | `docs/ANALYTICS.md` §2 事件清单 + §8 变更记录；必要时 `docs/PRIVACY_POLICY.md` 与 `about.telemetryDesc` 文案 |
+| 卸载调研（`entrypoints/background/uninstall-survey.ts`） | 题目与文案都在服务端 `aiction-api/internal/httpapi/survey_copy.go`（改题目不用发版）；客户端只发参数枚举，动参数要同步后端 `internal/survey` 与 `docs/PRIVACY_POLICY.md`、官网 `privacy/{en,zh}.md` |
 | 素材工具 | `docs/TOOLING.md`（§1 工具矩阵、§3 已知未修问题、§6 变更记录） |
 | 发版 / 提版本号 | `docs/RELEASE.md`（顺序、附件命名、release 正文）与 `CHANGELOG.md` 同版本条目 |
 | 界面语言 | 见下文「i18n」三处改动 |

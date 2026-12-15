@@ -132,6 +132,16 @@ export const OFFICIAL_AI_ENABLED = true
  */
 export const FREE_BETA_UI = true
 
+/**
+ * 卸载调研页的宿主与路径（`entrypoints/background/uninstall-survey.ts` 用）。
+ *
+ * 跟 `AUTHORIZE_BASE` 走同一个主机：prod 是 `https://aiction.app`，dev 是
+ * `https://www-dev.aiction.app`（`WEB_BASE` 的 8788 是历史死端口，不能用来打开页面）；
+ * 设了 `AICTION_API_BASE` 时指向本地 API，加载项联调直接验证本地 `/uninstall`。
+ */
+export const SURVEY_BASE = AUTHORIZE_BASE
+export const UNINSTALL_SURVEY_PATH = "/uninstall"
+
 /** 官网路由（`actions.ts` 与 `pkce.ts` 共用） */
 export const WEB_ROUTES = {
   login: "/login",

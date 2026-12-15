@@ -95,6 +95,25 @@ selected in the extension:
 - You can switch back to your own API key at any time in the extension settings; the bring-your-own-key
   path never touches our servers
 
+### 4. Uninstall Survey (optional)
+
+When you uninstall the extension, Chrome opens our survey page (`aiction.app/uninstall`) in a new tab once.
+The page needs no account, and you can close it without answering anything.
+
+- The uninstall address the extension registers carries only short context fields: extension version,
+  browser, operating system and UI language. If "help improve the user experience" (telemetry) is on, it
+  also carries your anonymous device id and which usage stage you were at (never used / used once /
+  configured a model). No email, token, page content or browsing history is included.
+- If you submit the form we store what you chose: the main reason, optional follow-up answers, an optional
+  free-text message and — only if you type one — the contact email you give us for follow-up. We also store
+  the context fields above, a one-shot form token and a salted hash of your IP address (for rate limiting).
+  Raw IP addresses are not stored.
+- Survey rows live in our own database (`api.aiction.app`), not at PostHog.
+- Free text, the contact email and the anonymous device id are cleared 12 months after submission; the
+  remaining aggregate fields (reason, context) are kept. Deleting your account also deletes any survey
+  response left with that account's email. You can ask us to delete a response earlier using the contact
+  address below.
+
 ## How We Use Information
 
 ### Configuration Data
@@ -136,6 +155,7 @@ You can disable anonymous analytics at any time:
 - **Settings:** Reset to defaults in the extension options
 - **Synced Data:** Clear through Chrome's sync settings
 - **Analytics:** Disabling telemetry stops future data collection
+- **Uninstall survey:** Free text, contact email and anonymous device id are cleared after 12 months; use the contact address below to delete a response earlier
 
 ### Export/Import
 You can export and import your settings at any time through the extension's backup feature.

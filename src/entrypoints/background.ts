@@ -75,6 +75,8 @@ import {
   type AnalyticsSource
 } from "@/shared/analytics"
 
+import { recordInstallTime, setupUninstallSurvey } from "@/entrypoints/background/uninstall-survey"
+
 /** 上次上报活跃的本地日期（YYYY-MM-DD） */
 const LAST_ACTIVE_DATE_KEY = "aiction:lastActiveDate"
 
@@ -565,6 +567,8 @@ export default defineBackground(() => {
 
   chrome.runtime.onStartup.addListener(() => {
     void reportDailyActive()
+    // 卸载调研地址保存在安装态里，每次浏览器启动都重设一遍（版本号 / 登录态会变）
+    void setupUninstallSurvey()
   })
 
   chrome.runtime.onConnect.addListener((port) => {
@@ -630,7 +634,10 @@ export default defineBackground(() => {
     const version = chrome.runtime.getManifest().version
     if (details.reason === "install") {
       void trackBackgroundEvent("extension_installed", { version })
+      // 记下安装时间（age 参数的来源），随后注册卸载调研地址
+      void recordInstallTime().finally(() => setupUninstallSurvey())
     } else if (details.reason === "update") {
+      void setupUninstallSurvey()
       void trackBackgroundEvent("extension_updated", {
         version,
         previous_version: details.previousVersion

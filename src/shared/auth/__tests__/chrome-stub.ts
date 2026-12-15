@@ -12,6 +12,10 @@ export interface StorageStub {
   calls: { local: number; session: number; sync: number }
   /** 发起过的授权页 URL（断言 PKCE 参数） */
   webAuthFlowCalls: string[]
+  /** `chrome.runtime.setUninstallURL` 收到过的地址（卸载调研） */
+  uninstallUrls: string[]
+  /** `chrome.i18n.getUILanguage()` 的返回值（可改，默认 en-US） */
+  uiLanguage: string
   /** `AUTH_CHANGED` 广播（断言快照确实分发出去） */
   broadcasts: unknown[]
   /**
@@ -48,6 +52,7 @@ function createArea(map: Map<string, unknown>, onSet: () => void) {
 export function installChromeStub(opts: { session?: boolean; runtimeId?: string } = {}): StorageStub {
   const runtimeId = opts.runtimeId ?? "stub-extension-id"
   const webAuthFlowCalls: string[] = []
+  const uninstallUrls: string[] = []
   const broadcasts: unknown[] = []
 
   type ChangeListener = (
@@ -65,6 +70,8 @@ export function installChromeStub(opts: { session?: boolean; runtimeId?: string 
     sync: new Map(),
     calls: { local: 0, session: 0, sync: 0 },
     webAuthFlowCalls,
+    uninstallUrls,
+    uiLanguage: "en-US",
     broadcasts,
     setWebAuthFlow: (result) => {
       flowResult = result
@@ -105,7 +112,13 @@ export function installChromeStub(opts: { session?: boolean; runtimeId?: string 
       sendMessage: async (message: unknown) => {
         broadcasts.push(message)
         return undefined
+      },
+      setUninstallURL: async (url: string) => {
+        uninstallUrls.push(url)
       }
+    },
+    i18n: {
+      getUILanguage: () => stub.uiLanguage
     },
     identity: {
       getRedirectURL: () => `https://${runtimeId}.chromiumapp.org/`,
