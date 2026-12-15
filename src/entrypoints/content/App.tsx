@@ -75,10 +75,14 @@ export default function App() {
     [openToolbar, closeToolbar]
   )
 
+  // useCallback：这个回调进了 useSelectionDetection 的订阅 effect 依赖，
+  // 每次渲染都换新引用会让它反复退订/重订阅 document 监听（见 hook 内注释）
+  const isToolbarVisible = useCallback(() => toolbarVisibleRef.current, [])
+
   useSelectionDetection({
     extensionRootRef,
     onSelectionChange: handleSelectionChange,
-    isToolbarVisible: () => toolbarVisibleRef.current
+    isToolbarVisible
   })
 
   // Handle action
