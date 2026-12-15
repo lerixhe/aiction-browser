@@ -7,7 +7,9 @@
 跨仓库的产品版本对照（api / admin / website / browser）只在维护者本地的私有仓库台账里
 （本仓库是公开仓库，商业与后端内部文档不入库，见 `AGENTS.md` 的「仓库边界」）。语义化版本。
 
-## [Unreleased]
+## [0.8.0] - 2026-12-15
+
+卸载调研（配合 api v1.2.0 的 `/uninstall` 页）。**GitHub Release 已发，仍未提商店审核**（商店里还是 0.6.0）。
 
 ### 新增
 
@@ -17,6 +19,11 @@
   登录态/套餐档位/使用深度/匿名 ID），URL 长度有单测断言（< 900 字符）；关闭遥测时不带匿名 ID 与使用深度。
   另在首次安装时记录本地安装时间 `aiction:installedAt`。题目与文案全在服务端，后续调整无需发版。
   隐私政策（本仓库与官网两处）已同步「卸载调研」章节。
+
+### 变更
+
+- `store/listing.md` 的隐私段（中英）补充「卸载时打开一次可选调研页，只发送您主动填写的内容」。
+- 新增 `SURVEY_BASE` / `UNINSTALL_SURVEY_PATH` 构建期常量（跟 `AUTHORIZE_BASE` 同主机：prod `aiction.app`，dev `www-dev.aiction.app`）。
 
 ## [0.7.2] - 2026-12-15
 
