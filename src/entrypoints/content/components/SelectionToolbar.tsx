@@ -65,6 +65,13 @@ export default function SelectionToolbar({
   const dragOffsetRef = useRef({ x: 0, y: 0 })
   const userDraggedRef = useRef(false)
   const [isDragging, setIsDragging] = useState(false)
+  /**
+   * 是否已完成首次定位。未定位前一律 `visibility: hidden`：
+   * 容器样式初始是 `top:0; left:0`，若不遮住，工具栏会先在页面左上角被画出来**并可点**，
+   * 下一帧才跳到选区下方——这期间的点击会打在「马上要移走的按钮」上：
+   * mousedown 命中（有按下效果）→ mouseup 落到页面 → click 不触发 → 复制静默失败。
+   */
+  const [positioned, setPositioned] = useState(false)
   const [hoveredQuickId, setHoveredQuickId] = useState<string | null>(null)
   const [pressedQuickId, setPressedQuickId] = useState<string | null>(null)
   /** 快捷动作刚成功的那个按钮（短暂显示完成态） */
@@ -78,6 +85,17 @@ export default function SelectionToolbar({
     []
   )
 
+  // 工具栏收起后清掉完成态：否则下一次划词弹出时按钮还挂着上一轮的「对钩」，
+  // 用户会误以为这次也复制成功了
+  useEffect(() => {
+    if (visible) return
+    if (doneTimerRef.current !== null) {
+      window.clearTimeout(doneTimerRef.current)
+      doneTimerRef.current = null
+    }
+    setDoneQuickId(null)
+  }, [visible])
+
   const flashDone = useCallback((actionId: string) => {
     setDoneQuickId(actionId)
     if (doneTimerRef.current !== null) window.clearTimeout(doneTimerRef.current)
@@ -88,8 +106,8 @@ export default function SelectionToolbar({
   }, [])
 
   const updatePosition = useCallback(() => {
-    if (!visible || !toolbarRef.current || !posRef.current) return
-    if (userDraggedRef.current) return
+    if (!visible || !toolbarRef.current || !posRef.current) return false
+    if (userDraggedRef.current) return true
 
     const toolbarWidth = toolbarRef.current.offsetWidth
     const toolbarHeight = toolbarRef.current.offsetHeight
@@ -106,20 +124,26 @@ export default function SelectionToolbar({
     toolbarRef.current.style.top = `${y}px`
     toolbarRef.current.style.left = `${x}px`
     reportRect()
+    return true
   }, [visible, reportRect])
 
   useLayoutEffect(() => {
-    if (!visible || !anchor) return
+    if (!visible || !anchor) {
+      setPositioned(false)
+      return
+    }
 
-    const docX = anchor.mouseX + window.scrollX
-    const docY = anchor.mouseY + window.scrollY
-
-    posRef.current = { x: docX, y: docY }
+    posRef.current = {
+      x: anchor.mouseX + window.scrollX,
+      y: anchor.mouseY + window.scrollY
+    }
     userDraggedRef.current = false
 
-    requestAnimationFrame(() => {
-      updatePosition()
-    })
+    // 同步定位（不能放进 requestAnimationFrame）：layout effect 在首次绘制前跑，
+    // 这里量宽高、写 top/left，工具栏第一次出现在屏幕上就是最终位置。
+    // 放进 rAF 的话会多等一帧（页面长任务时可到几百毫秒），这期间工具栏停在
+    // (0,0) 且可点击——就是「按下有反馈、却没有对钩、复制没生效」的来源。
+    setPositioned(updatePosition())
   }, [visible, anchor, updatePosition])
 
   useEffect(() => {
@@ -152,6 +176,15 @@ export default function SelectionToolbar({
       document.removeEventListener("mouseup", handleMouseUp)
     }
   }, [reportRect])
+
+  // 按下态必须在「任何地方」松开时都清掉：指针在按钮外松开时按钮收不到 mouseup，
+  // 否则会一直保持着按下色、看起来像「点了但没反应」
+  useEffect(() => {
+    if (pressedQuickId === null) return
+    const clear = () => setPressedQuickId(null)
+    document.addEventListener("pointerup", clear, true)
+    return () => document.removeEventListener("pointerup", clear, true)
+  }, [pressedQuickId])
 
   const handleDragStart = useCallback((event: React.MouseEvent) => {
     event.preventDefault()
@@ -188,6 +221,8 @@ export default function SelectionToolbar({
         zIndex: uiLayer.overlay,
         pointerEvents: "auto",
         fontFamily: uiTypography.fontFamily,
+        // 未定位前既不可见也不可点（见 positioned 的注释）
+        visibility: positioned ? "visible" : "hidden",
         opacity: visible ? 1 : 0,
         transition: "opacity 150ms cubic-bezier(0.25, 0.1, 0.25, 1.0)"
       }}>
