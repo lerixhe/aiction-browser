@@ -7,6 +7,37 @@
 跨仓库的产品版本对照（api / admin / website / browser）只在维护者本地的私有仓库台账里
 （本仓库是公开仓库，商业与后端内部文档不入库，见 `AGENTS.md` 的「仓库边界」）。语义化版本。
 
+## [0.7.2] - 2026-12-15
+
+划词链路的可靠性修补：工具栏“时不时现”、复制“时灵时不灵”这一类偶发问题的根因都在这一版里。
+**GitHub Release 已发，仍未提商店审核**（商店里还是 0.6.0）。
+
+### 修复
+
+- **复制会报成功但实际没复制**：借选区执行 `execCommand("copy")` 复制的是**选区**而不是参数，
+  因此只在 `selection.toString() === text` 时才走这条路（否则粘出来是残留选区内容却报成功，
+  这就是“时灵时不灵”的主因）；离屏 `textarea` 先 `focus({ preventScroll: true })` 再 `select()`，
+  否则 `execCommand` 静默失败却返回 `true`；返回值改为真实结果，清理放进 `finally`，
+  顺序为先还原焦点再还原 range。`copyText` 空串直接 `false`，并统一导出 `copyTextFallback`。
+  PDF 阅读器那份自己写的兜底（不离屏、不 focus、不看返回值、不还原选区）合并到共享 `copyText`。
+  带 `CLIPBOARD_HELPER_ATTR` 的离屏 textarea 不再算作用户选区（否则复制完会凭空弹出一个“选中了整段回答”的工具栏）。
+- **划词复制看不到成败**：复制分支原来 `void handleQuickAction(...)` 把返回值丢掉，成功与失败界面完全一样。
+  现在把成败返回给工具栏：成功闪对钩（1600ms，与面板复制按钮一致）、失败不闪且保留按钮可重试；
+  快捷按钮 `onMouseDown` 加 `preventDefault`（不接管焦点、不折叠选区，否则借选区兜底随之失效）。
+- **工具栏先出现在左上角、那一瞬的点击会丢**：定位从 `requestAnimationFrame` 改为 `useLayoutEffect`
+  同步执行，定位完成前 `visibility: hidden`（既不闪现在 `(0,0)` 也不可点）。原来工具栏先带着
+  `top:0/left:0` 画出来且可点，下一帧才跳到选区下方——这期间的 mousedown 命中、 mouseup 落到页面，
+  click 不触发，复制静默失败；页面有长任务时窗口能拉到几百毫秒，表现为偶发。
+  另：按下态在 `document` 级 `pointerup` 清掉（指针在按钮外松开时按钮收不到 `mouseup`，会一直保持按下色，
+  看起来像“点了没反应”）；工具栏收起时清掉完成态，避开下一次划词挂着上一轮的对钩。
+- **工具栏偶尔干脆不出现**：`isToolbarVisible` 每次渲染都是新箭头函数，又进了订阅 effect 的依赖，
+  App 一重渲染就退订并重加 5 个 `document` 监听；而该 cleanup 还会 `cancelAnimationFrame` 掉刚排上的
+  选区更新——只要落在“已排 rAF、还没到帧”的窗口内，这一次选区就再没人处理。现在改为经 `ref` 读取 +
+  `useCallback` 稳定引用，取消未执行 rAF 挪到独立的卸载 effect。
+- **每页控制台一条 `[wxt] Failed to load styles` 报错**：`cssInjectionMode: "ui"` 会在每个页面运行时
+  `fetch('/content-scripts/content.css')`，而本扩展 UI 全是内联样式、`content.css` 不产物。
+  已移除该选项（注释里写明将来引入 `.css` 时必须加回）。
+
 ## [0.7.1] - 2026-12-15
 
 0.7.0 之后的一批设置页 / 提示链路打磨。**GitHub Release 已发，仍未提商店审核**（商店里还是 0.6.0）。
