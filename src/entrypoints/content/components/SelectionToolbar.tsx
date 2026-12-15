@@ -15,7 +15,8 @@ interface Props {
   actions: ActionTemplate[]
   quickActions: QuickAction[]
   onAction: (template: string, text: string) => void
-  onQuickAction: (action: QuickAction) => void
+  /** 返回 true 时按钮闪一下完成态（复制成不成功要让用户看得见） */
+  onQuickAction: (action: QuickAction) => void | boolean | Promise<void | boolean>
   onClose: () => void
   /** 工具栏实际落位变化（文档坐标矩形），供悬浮面板锚定 */
   onRectChange?: (rect: AnchorRect) => void
@@ -25,6 +26,8 @@ interface Props {
 const CURSOR_CLEARANCE = 20
 const BUTTON_HEIGHT = 28
 const BUTTON_GAP = 2
+/** 快捷动作完成态停留时长（与面板复制按钮保持一致） */
+const COPY_FEEDBACK_MS = 1600
 
 export default function SelectionToolbar({
   visible,
@@ -64,6 +67,25 @@ export default function SelectionToolbar({
   const [isDragging, setIsDragging] = useState(false)
   const [hoveredQuickId, setHoveredQuickId] = useState<string | null>(null)
   const [pressedQuickId, setPressedQuickId] = useState<string | null>(null)
+  /** 快捷动作刚成功的那个按钮（短暂显示完成态） */
+  const [doneQuickId, setDoneQuickId] = useState<string | null>(null)
+  const doneTimerRef = useRef<number | null>(null)
+
+  useEffect(
+    () => () => {
+      if (doneTimerRef.current !== null) window.clearTimeout(doneTimerRef.current)
+    },
+    []
+  )
+
+  const flashDone = useCallback((actionId: string) => {
+    setDoneQuickId(actionId)
+    if (doneTimerRef.current !== null) window.clearTimeout(doneTimerRef.current)
+    doneTimerRef.current = window.setTimeout(() => {
+      doneTimerRef.current = null
+      setDoneQuickId(null)
+    }, COPY_FEEDBACK_MS)
+  }, [])
 
   const updatePosition = useCallback(() => {
     if (!visible || !toolbarRef.current || !posRef.current) return
@@ -241,6 +263,7 @@ export default function SelectionToolbar({
           {quickActions.map((action) => {
             const isHovered = hoveredQuickId === action.id
             const isPressed = pressedQuickId === action.id
+            const isDone = doneQuickId === action.id
             const tooltip = t(`options.actions.quickAction.${action.type}` as never)
             return (
               <ToolbarTooltip key={action.id} label={tooltip}>
@@ -252,9 +275,24 @@ export default function SelectionToolbar({
                     setHoveredQuickId(null)
                     setPressedQuickId(null)
                   }}
-                  onMouseDown={() => setPressedQuickId(action.id)}
+                  // preventDefault：不接管焦点/不折叠页面选区。
+                  // 否则 mousedown 默认行为会把划词选区收起，兜底复制（借选区）随之失效，
+                  // 用户也看不到「复制的是什么」。
+                  onMouseDown={(event) => {
+                    event.preventDefault()
+                    setPressedQuickId(action.id)
+                  }}
                   onMouseUp={() => setPressedQuickId(null)}
-                  onClick={() => onQuickAction(action)}
+                  onClick={() => {
+                    if (doneQuickId === action.id) setDoneQuickId(null)
+                    void Promise.resolve(onQuickAction(action))
+                      .then((ok) => {
+                        if (ok) flashDone(action.id)
+                      })
+                      .catch(() => {
+                        // 失败不闪烁，不能让异常冒成未捕获拒绝
+                      })
+                  }}
                   style={{
                     width: BUTTON_HEIGHT,
                     height: BUTTON_HEIGHT,
@@ -272,9 +310,9 @@ export default function SelectionToolbar({
                     transition: isPressed ? "none" : `background ${uiMotion.durationFast} ${uiMotion.easingStandard}, color ${uiMotion.durationFast} ${uiMotion.easingStandard}`
                   }}>
                   <ActionIcon
-                    icon={action.icon}
+                    icon={isDone ? "tabler:check" : action.icon}
                     size={16}
-                    color={isPressed ? theme.text.inverse : isHovered ? theme.accent.primary : theme.text.primary}
+                    color={isDone ? theme.state.success : isPressed ? theme.text.inverse : isHovered ? theme.accent.primary : theme.text.primary}
                   />
                 </button>
               </ToolbarTooltip>

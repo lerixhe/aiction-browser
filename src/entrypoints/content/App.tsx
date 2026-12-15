@@ -10,7 +10,7 @@ import { useSpeechPlayer } from "@/entrypoints/content/hooks/useSpeechPlayer"
 import { useToolbarState } from "@/entrypoints/content/hooks/useToolbarState"
 import { initContentScriptAnalytics, trackEvent, trackFirstTimeEvent } from "@/shared/analytics"
 import { isBuiltinActionId } from "@/shared/defaults"
-import { copyTextFallback } from "@/shared/clipboard"
+import { copyText } from "@/shared/clipboard"
 import { isOpenChatRequest, type OpenChatResponse } from "@/shared/messaging"
 import { resolveActionTemplate, formatFreeInputPrompt } from "@/shared/prompt"
 import { getSettings } from "@/shared/storage"
@@ -141,13 +141,15 @@ export default function App() {
       const text = selectionContext.text
 
       if (action.type === "copyToClipboard") {
-        try {
-          await navigator.clipboard.writeText(text)
-        } catch {
-          copyTextFallback(text)
-        }
+        // 先写剪贴板：Clipboard API 依赖用户手势，await 之前不能插入任何等待
+        const copied = await copyText(text)
         // 复制属快捷动作，与其它动作一致：保留选区与工具栏，
         // 由用户另行选区 / 点击页面空白时自然关闭
+
+        // 失败也上报（埋点只记动作被点过），但要把成败交给工具栏做反馈，
+        // 否则「点了没反应」和「复制成功」在界面上完全一样
+        void trackEvent("quick_action_clicked", { action_type: action.type, source: "web" })
+        return copied
       } else if (action.type === "speakText") {
         const trimmed = text.trim()
         if (!trimmed) return
@@ -157,6 +159,7 @@ export default function App() {
       }
 
       void trackEvent("quick_action_clicked", { action_type: action.type, source: "web" })
+      return undefined
     },
     [selectionContext, speechPlayer.start]
   )
@@ -276,9 +279,7 @@ export default function App() {
         onAction={(template, text) => {
           void handleAction(template, selectionContext?.text ?? text)
         }}
-        onQuickAction={(action) => {
-          void handleQuickAction(action)
-        }}
+        onQuickAction={(action) => handleQuickAction(action)}
         onClose={() => {
           closeToolbar()
         }}

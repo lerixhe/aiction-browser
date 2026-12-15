@@ -7,6 +7,7 @@ import { fallbackAnchor, type AnchorRect } from "@/entrypoints/content/component
 import { useChatSessions } from "@/entrypoints/content/hooks/useChatSessions"
 import { useToolbarState } from "@/entrypoints/content/hooks/useToolbarState"
 import { initContentScriptAnalytics, trackEvent, trackFirstTimeEvent } from "@/shared/analytics"
+import { copyText } from "@/shared/clipboard"
 import { isBuiltinActionId } from "@/shared/defaults"
 import { resolveActionTemplate, formatFreeInputPrompt } from "@/shared/prompt"
 import { getSettings } from "@/shared/storage"
@@ -329,22 +330,17 @@ export function PdfViewerPage() {
       const text = selectionContext.text
 
       if (action.type === "copyToClipboard") {
-        try {
-          await navigator.clipboard.writeText(text)
-        } catch {
-          const textarea = document.createElement("textarea")
-          textarea.value = text
-          textarea.style.position = "fixed"
-          textarea.style.opacity = "0"
-          document.body.appendChild(textarea)
-          textarea.select()
-          document.execCommand("copy")
-          document.body.removeChild(textarea)
-        }
-        closeToolbar()
+        // 与网页侧共用同一套写入 + 兜底逻辑（这里以前自己写了一份：不离屏、不 focus、
+        // 不看返回值，也没还原选区）
+        const copied = await copyText(text)
+        // 失败时保留工具栏，让用户看得见按钮（并按需重试）；成功才收起
+        if (copied) closeToolbar()
+        void trackEvent("quick_action_clicked", { action_type: action.type, source: "pdf" })
+        return copied
       }
 
       void trackEvent("quick_action_clicked", { action_type: action.type, source: "pdf" })
+      return undefined
     },
     [selectionContext, closeToolbar]
   )
@@ -410,9 +406,7 @@ export function PdfViewerPage() {
           onAction={(template, text) => {
             void handleAction(template, selectionContext?.text ?? text)
           }}
-          onQuickAction={(action) => {
-            void handleQuickAction(action)
-          }}
+          onQuickAction={(action) => handleQuickAction(action)}
           onClose={() => {
             closeToolbar()
           }}
