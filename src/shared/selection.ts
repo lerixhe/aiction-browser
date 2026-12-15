@@ -1,3 +1,4 @@
+import { CLIPBOARD_HELPER_ATTR } from "@/shared/clipboard"
 import type { SelectionContext, SelectionAnchor, SelectionSnapshot } from "@/shared/types"
 
 type TextControl = HTMLInputElement | HTMLTextAreaElement
@@ -170,6 +171,12 @@ function getTextControlFromTarget(target: EventTarget | null): TextControl | nul
 function getTextControlSnapshot(target: EventTarget | null): SelectionSnapshot | null {
   const control = getTextControlFromTarget(target)
   if (!control) {
+    return null
+  }
+
+  // 复制兜底用的离屏 textarea 不能被当成用户选区（否则复制完会凭空弹出一个
+  // 「选中了整段回答」的工具栏）
+  if (control.hasAttribute(CLIPBOARD_HELPER_ATTR)) {
     return null
   }
 
