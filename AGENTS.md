@@ -6,6 +6,9 @@ AI 调用统一走 Vercel AI SDK：`shared/model-provider.ts` 按 provider 的 `
 （openai / anthropic / google / deepseek / openrouter，兜底 openai-compatible），未手填端点时用 models.dev 的 `api`。
 7 语言 i18n；内置 PDF viewer。路径别名 `~/*`、`@/*` → `src/*`。
 
+## Git
+- **提交信息一律用英文**（标题与正文），保持 Conventional Commits 风格：`feat(chat): …` / `fix(content): …`。中文只用在代码注释、文档与 i18n 文案里，不进 commit message。
+
 ## 命令
 - `npm run dev` / `dev:firefox`、`build:dev`、`build`、`zip`。
 
