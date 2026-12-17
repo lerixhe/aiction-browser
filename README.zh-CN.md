@@ -227,3 +227,7 @@ import { useUiTheme } from "@/shared/ui/theme"
 ## 许可证
 
 [GPL-3.0](LICENSE)
+
+## 社区
+
+本开源项目已链接并认可 [LINUX DO](https://linux.do/) 社区。

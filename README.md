@@ -228,3 +228,7 @@ import { useUiTheme } from "@/shared/ui/theme"
 ## License
 
 [GPL-3.0](LICENSE)
+
+## Community
+
+This open-source project is linked to and endorses the [LINUX DO](https://linux.do/) community.
