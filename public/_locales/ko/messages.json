@@ -4,7 +4,7 @@
     "description": "확장 프로그램 이름"
   },
   "extDescription": {
-    "message": "웹페이지에서 텍스트를 선택해 설명·요약·번역·질문을 한 번에. 동작과 프롬프트는 자유롭게 설정. 로그인하면 AIction Cloud를 사용할 수 있습니다. PDF 리더 포함.",
+    "message": "웹페이지에서 텍스트를 선택해 설명·요약·번역·질문을 한 번에. 로그인하면 AIction Cloud를 무료로 쓸 수 있습니다(API 키 불필요). PDF 리더 포함.",
     "description": "확장 프로그램 설명"
   }
 }

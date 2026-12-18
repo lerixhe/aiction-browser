@@ -16,7 +16,7 @@ Chrome Web Store 上架素材。图标由 `npm run icons`（`scripts/generate-ic
 `@wxt-dev/auto-icons` 生成到 `.output/chrome-mv3/icons/`。
 
 文案定稿见 [`listing.md`](./listing.md)：名称、短描述、中英详细描述、合规红线。
-名称 / 短描述须与 `public/_locales/{en,zh_CN}/messages.json` 逐字符一致。
+名称 / 短描述须与对应语言的 `public/_locales/<lang>/messages.json` 逐字符一致（7 种语言都要对）。
 
 截图由 `scripts/store-screenshots/` 从真实构建产物自动拍摄（Playwright 加载扩展 + 本地演示站点
 + 本地 mock 端点），再合成带浏览器窗口边框的成品，**不要手工 PS**；改版后重跑：

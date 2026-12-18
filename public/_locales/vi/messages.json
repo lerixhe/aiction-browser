@@ -4,7 +4,7 @@
     "description": "Tên tiện ích"
   },
   "extDescription": {
-    "message": "Bôi đen văn bản để giải thích, dịch, hỏi. Tự định nghĩa hành động. Đăng nhập để dùng AIction Cloud hoặc API key riêng. Có PDF.",
+    "message": "Bôi đen văn bản để giải thích, dịch, hỏi. Đăng nhập là dùng AIction Cloud miễn phí, không cần API key. Có PDF.",
     "description": "Mô tả tiện ích"
   }
 }

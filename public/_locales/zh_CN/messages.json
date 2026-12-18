@@ -4,7 +4,7 @@
     "description": "扩展名称"
   },
   "extDescription": {
-    "message": "在任意网页划词，一键解释、总结、翻译或追问，动作与提示词完全自定义。登录后可用 AIction Cloud，也可用自己的 API Key。含 PDF 阅读器。",
+    "message": "在任意网页划词，一键解释、总结、翻译或追问。登录即可免费使用 AIction Cloud，无需 API Key，也可用自己的 Key。含 PDF 阅读器。",
     "description": "扩展描述"
   }
 }

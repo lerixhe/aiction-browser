@@ -4,7 +4,7 @@
     "description": "Extension name"
   },
   "extDescription": {
-    "message": "Select text to explain, summarize, translate or chat. Sign in for AIction Cloud, or use your own API key. Reads PDFs.",
+    "message": "Select text to explain, summarize, translate or chat. Sign in for free AIction Cloud — no API key. Or use your own. Reads PDFs.",
     "description": "Extension description"
   }
 }
