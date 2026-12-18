@@ -59,7 +59,15 @@ export const MESSAGE_TYPES = {
    */
   CHECKOUT_REQUEST: "AICTION_CHECKOUT_REQUEST",
   /** 任意 → background：打开客户门户（改卡 / 取消 / 发票） */
-  BILLING_PORTAL_REQUEST: "AICTION_BILLING_PORTAL_REQUEST"
+  BILLING_PORTAL_REQUEST: "AICTION_BILLING_PORTAL_REQUEST",
+  /**
+   * 任意 → background：提交一条反馈工单（`POST /v1/feedback`，契约 §4.5）。
+   *
+   * 必须经过 background：Bearer 凭据（含匿名 device token）只在那里，
+   * UI 侧按 `facade.ts` 的约束**没有**任何直连 `/v1/*` 的路径。
+   * 载荷只接受 `{ text, contact?, uiLang?, clientToken }` 四个短字段，由 background 复核长度。
+   */
+  FEEDBACK_SUBMIT_REQUEST: "AICTION_FEEDBACK_SUBMIT_REQUEST"
 } as const
 
 /**

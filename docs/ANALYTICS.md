@@ -6,11 +6,11 @@
 
 | 项目 | 值 |
 |------|-----|
-| 最后更新 | 2026-12-18（对照 `package.json` version `0.9.0`（未发版，商店仍 0.6.0），`posthog-js` 1.438.20） |
+| 最后更新 | 2026-12-19（新增 3 个反馈事件；对照 `package.json` version `0.9.0`（未发版，商店仍 0.6.0），`posthog-js` 1.438.20） |
 | 数据接收端 | PostHog（`https://us.i.posthog.com`，项目 token 常量见 `src/shared/analytics.ts`） |
 | 埋点唯一入口 | `src/shared/analytics.ts`（所有上报必须经过它，禁止在业务代码里直接 `fetch` PostHog） |
 | 事件定义分散位置 | content / pdf-viewer / popup / options / background（见下方清单） |
-| 当前事件数 | 49 |
+| 当前事件数 | 52 |
 | 用户开关 | `settings.telemetryEnabled`（Options → 关于 → 协助改善用户体验，默认 `true`） |
 | 隐私承诺 | `docs/PRIVACY_POLICY.md`「Analytics Provider: PostHog」章节 |
 
@@ -88,7 +88,7 @@
 
 ---
 
-## 2. 现存事件清单（共 50 个）
+## 2. 现存事件清单（共 52 个）
 
 > 表格中的「触发位置」写函数/组件名而非行号，避免代码变动后失效。
 
@@ -322,6 +322,20 @@
 - **禁止上报**价格、货币值、`session_id`、`Idempotency-Key`：价格属服务端策略（公开仓库与埋点都不进）。
 - `/v1/meta` 的失败、`/v1/models` 的失败、用量曲线拉取失败**均无埋点**：它们是展示层降级，
   不是用户动作，混进漏斗只会人为抬高分母。
+
+### 2.12 反馈（M5，popup + feedback 页）
+
+| 事件名 | 属性 | 触发位置 | 用途 |
+|--------|------|----------|------|
+| `feedback_opened` | `source: "popup"` | `popup/Popup.tsx` `openFeedbackPage` | 反馈入口的到达率；分母是 `popup_opened`。没有它就无法判断「没人提交」是入口没人点，还是表单劝退了人 |
+| `feedback_submitted` | `length_bucket`(`s`/`m`/`l`) | `feedback/useFeedbackSubmit.ts` `submit` 成功后 | 提交成功率的分母；分桶用于判断「写了很长却提交失败」是否集中 |
+| `feedback_failed` | `reason`(`empty`/`tooLong`/`rate`/`net`/`server`) | 同上，失败分支 | 失败归因：`rate` 说明限流太紧，`net` 说明网络面，`server` 才是我们自己的 bug |
+
+口径说明：
+- **禁止上报正文、联系方式、工单 id**：正文是用户自由文本，联系方式是 PII；这类字段连哈希都不报。
+  `length_bucket` 是唯一与内容相关的属性，且只有三档。
+- `empty` / `tooLong` 在**客户端校验**阶段就上报，不会打到服务端（服务端也有同样约束，见契约 §4.5）。
+- 三个事件都在扩展页面（`chrome-extension:`）上下文上报，不经过 background：反馈页本身就是 UI。
 
 ---
 

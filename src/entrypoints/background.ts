@@ -54,6 +54,7 @@ import { createCheckoutSession, getBillingPortalUrl, isBillingInterval, isPurcha
 import { getServerMeta, isClientOutdated } from "@/shared/auth/meta"
 import { getOfficialModels } from "@/shared/auth/models"
 import { modelsForPlan, resolveOfficialModel } from "@/shared/auth/official-model"
+import { submitFeedback } from "@/shared/auth/feedback"
 import { getUsageSeries } from "@/shared/auth/usage"
 import type {
   AuthSignInResponse,
@@ -62,6 +63,7 @@ import type {
   BillingPortalResponse,
   CheckoutResponse,
   EntitlementsResponse,
+  FeedbackSubmitResponse,
   MetaResponse,
   OfficialModelsResponse,
   OpenOptionsResponse,
@@ -1326,6 +1328,37 @@ export default defineBackground(() => {
         } catch (error: unknown) {
           sendResponse({ success: false, error: getErrorMessage(error) } satisfies UsageResponse)
         }
+      })()
+      return true
+    }
+  )
+
+  /**
+   * 反馈工单（`POST /v1/feedback`，契约 §4.5）。
+   *
+   * 页面 → background 的原因只有一个：Bearer 凭据只在 background。载荷在这里再复核一次
+   * （正文/联系方式长度、幂等键字符集），因为消息通道对任意扩展页面可达。
+   */
+  chrome.runtime.onMessage.addListener(
+    (
+      request: {
+        type?: string
+        payload?: { text?: unknown; contact?: unknown; uiLang?: unknown; clientToken?: unknown }
+      },
+      _sender,
+      sendResponse
+    ) => {
+      if (request?.type !== MESSAGE_TYPES.FEEDBACK_SUBMIT_REQUEST) return false
+
+      void (async () => {
+        const payload = request.payload ?? {}
+        const response = await submitFeedback({
+          text: typeof payload.text === "string" ? payload.text : "",
+          contact: typeof payload.contact === "string" ? payload.contact : "",
+          uiLang: typeof payload.uiLang === "string" ? payload.uiLang : "",
+          clientToken: typeof payload.clientToken === "string" ? payload.clientToken : ""
+        })
+        sendResponse(response satisfies FeedbackSubmitResponse)
       })()
       return true
     }

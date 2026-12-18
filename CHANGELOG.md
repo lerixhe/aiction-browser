@@ -28,6 +28,26 @@
   `STREAM_DISCONNECTED` —— 正是「连上了一会就断线，一个字都没翻出来」的客户端版本。
   心跳在收尾时清除；background 对未知消息类型本来就忽略，不需要改动协议。
 
+### 新增（用户反馈入口）
+
+- **Popup 底部新增「反馈」按钮 + 独立的扩展内反馈页**（`src/entrypoints/feedback/`，输出 `feedback.html`）。
+  页面只有一个正文框（1–2000 字）+ 可选联系方式（邮箱 / 微信 / QQ，不校验格式）+ 提交，
+  提交成功后在页内切「已收到」，失败就地提示（空 / 超长 / 频控 / 网络 / 服务端）。
+  底部两个按钮并排（各 `flex: 1`、高度仍 34），**纵向占用不增加**。
+- 提交由 **background 代发**（`MESSAGE_TYPES.FEEDBACK_SUBMIT_REQUEST` → `shared/auth/feedback.ts` →
+  `POST /v1/feedback`，`aiction-api` 契约 §4.5）：Bearer 凭据（含匿名 device token）只在 background，
+  UI 侧按 `facade.ts` 的约束没有直连 `/v1/*` 的路径。因此**未登录也能提交**，`user` 主体会额外带上 `user_id`。
+  上下文（版本 / 平台 / 安装 ID）不再手拼，全部由契约 §1.3 的请求头下发；`ui_lang` 取 `chrome.i18n.getUILanguage()`。
+  background 在代发前再复核一次长度与幂等键形状（消息通道对任意扩展页面可达）。
+- 幂等：每次进入页面生成一个 `client_token`，提交失败重试复用它（服务端据此返回首次那条），
+  「再写一条」才换新。
+- 埋点 3 个：`feedback_opened` / `feedback_submitted` / `feedback_failed`（见 `docs/ANALYTICS.md` §2.12），
+  正文与联系方式**不上报**。
+- i18n：新增 `feedback.*`（19 键）+ `popup.feedback`，7 语言齐平；`npm run check:i18n` 通过。
+- 本地联调：`scripts/mock-official-api.mjs` 增加 `/v1/feedback`（含 `feedback_429` / `feedback_500`
+  失败注入与自测断言）。
+- 测试：`src/entrypoints/__tests__/feedback-submit.test.ts`（rune 计数校验 / 错误映射 / 埋点分桶）。
+
 ## [0.9.0] - 2026-12-18
 
 GitHub Release 已发，**未提商店审核**（商店仍 `0.6.0`）。与 `aiction-api` v1.5.0 配套：

@@ -37,6 +37,8 @@
  *   chat_402          /v1/chat/completions 持续 402 quota_exceeded（额度墙 / 升级 CTA）
  *   chat_429          /v1/chat/completions 持续 429 rate_limited（带 Retry-After）
  *   chat_500          /v1/chat/completions 持续 500 internal
+ *   feedback_429      /v1/feedback 持续 429 rate_limited（带 Retry-After）
+ *   feedback_500      /v1/feedback 持续 500 internal
  *   slow              每个请求延迟 3s（也可用 `?slow=3000`）
  * 另有运行期辅助端点：`GET /__state`（调用计数）、`POST /__expire`（把 token 标记过期）。
  */
@@ -83,7 +85,9 @@ function createState() {
     /** sessionId → { userId, plan, interval, createdAt }（等待「支付完成」） */
     sessions: new Map(),
     resetAt: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString(),
-    counters: { device: 0, authorize: 0, token: 0, refresh: 0, logout: 0, me: 0, meta: 0, models: 0, usage: 0, checkout: 0, portal: 0, chat: 0 }
+    counters: { device: 0, authorize: 0, token: 0, refresh: 0, logout: 0, me: 0, meta: 0, models: 0, usage: 0, checkout: 0, portal: 0, chat: 0, feedback: 0 },
+    // 反馈工单：key = `${主体id}|${client_token}`，与服务端唯一索引同口径
+    feedback: new Map()
   }
 }
 
@@ -548,6 +552,40 @@ async function handleRequest(req, res) {
       if (!principal) return sendError(res, 401, "token_invalid", "access token 无效")
       revokeDeviceRefresh(principal.deviceId)
       return sendEmpty(res, 204)
+    }
+
+    // ── 反馈工单（契约 §4.5）──────────────────────────────────
+    if (req.method === "POST" && path === "/v1/feedback") {
+      state.counters.feedback++
+      if (!requireBaseHeaders(req, res)) return
+
+      const accessToken = bearerOf(req)
+      if (!accessToken) return sendError(res, 401, "token_invalid", "缺少 Authorization")
+      const principal = state.accessTokens.get(accessToken)
+      if (!principal) return sendError(res, 401, "token_invalid", "access token 无效")
+      if (principal.expired) return sendError(res, 401, "token_expired", "access token 已过期")
+      if (hasFailure("feedback_500")) return sendError(res, 500, "internal", "mock 注入的服务端错误")
+      if (hasFailure("feedback_429")) {
+        res.setHeader("Retry-After", "3600")
+        return sendError(res, 429, "rate_limited", "mock 注入的反馈频控")
+      }
+
+      const body = await readJson(req)
+      if (body === null) return sendError(res, 400, "invalid_request", "请求体不是合法 JSON")
+      const text = String(body.text ?? "").trim()
+      const token = String(body.client_token ?? "")
+      if (!text) return sendError(res, 400, "invalid_request", "text must not be empty")
+      if ([...text].length > 2000) return sendError(res, 413, "context_too_long", "text is limited to 2000 characters")
+      if (!/^[A-Za-z0-9_-]{1,100}$/.test(token)) {
+        return sendError(res, 400, "invalid_request", "client_token must be 1-100 printable ASCII characters")
+      }
+
+      const key = `${principal.principalId}|${token}`
+      const existing = state.feedback.get(key)
+      if (existing) return sendJson(res, 200, existing)
+      const stored = { id: `feedback_${randomBytes(8).toString("hex")}`, created_at: nowIso() }
+      state.feedback.set(key, stored)
+      return sendJson(res, 200, stored)
     }
 
     // ── 权益快照 ──────────────────────────────────────────────
@@ -1405,7 +1443,18 @@ async function runSelftest() {
     const portal = await call("/v1/billing/portal", { method: "POST", accessToken: access2 })
     check("portal 返回客户门户地址", portal.status === 200 && typeof portal.json.url === "string")
 
-    // 16. 调试端点
+    // 16. 反馈工单（契约 §4.5）
+    const feedbackBody = { text: "mock 自测反馈", contact: "hi@example.com", ui_lang: "zh_CN", client_token: "selftest-token" }
+    const feedback = await call("/v1/feedback", { method: "POST", accessToken: access2, body: feedbackBody })
+    check("POST /v1/feedback 返回 id 与 created_at", feedback.status === 200 && typeof feedback.json.id === "string" && Boolean(feedback.json.created_at))
+    const feedbackReplay = await call("/v1/feedback", { method: "POST", accessToken: access2, body: feedbackBody })
+    check("同 client_token 重放返回同一条", feedbackReplay.json.id === feedback.json.id)
+    const feedbackEmpty = await call("/v1/feedback", { method: "POST", accessToken: access2, body: { text: "  ", client_token: "t2" } })
+    check("空正文 → 400 invalid_request", feedbackEmpty.status === 400 && feedbackEmpty.json.error.code === "invalid_request")
+    const feedbackNoAuth = await call("/v1/feedback", { method: "POST", body: feedbackBody })
+    check("无 Authorization → 401 token_invalid", feedbackNoAuth.status === 401 && feedbackNoAuth.json.error.code === "token_invalid")
+
+    // 17. 调试端点
     const snapshot = await call("/__state")
     check(
       "/__state 统计到各端点调用次数",
@@ -1413,7 +1462,8 @@ async function runSelftest() {
         snapshot.json.counters.refresh >= 3 &&
         snapshot.json.counters.me >= 3 &&
         snapshot.json.counters.meta >= 1 &&
-        snapshot.json.counters.checkout >= 2
+        snapshot.json.counters.checkout >= 2 &&
+        snapshot.json.counters.feedback >= 3
     )
 
     console.log(`\n✔ mock 网关自测通过（${passed} 项断言）`)

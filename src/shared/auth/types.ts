@@ -417,6 +417,18 @@ export interface UsageResponse {
 }
 
 /**
+ * `FEEDBACK_SUBMIT_REQUEST`：提交结果。
+ *
+ * `code` 只暴露 UI 能区分的几类（契约 §4.5 的限流 + 网络/校验/服务端），
+ * 不把服务端的 `error.code` 全集透给页面 —— 页面拿它做按钮文案，不做业务判断。
+ */
+export type FeedbackSubmitErrorCode = "rate_limited" | "network" | "invalid" | "server"
+
+export type FeedbackSubmitResponse =
+  | { success: true; id: string }
+  | { success: false; code: FeedbackSubmitErrorCode; error: string }
+
+/**
  * `CHECKOUT_REQUEST`：结算页由 **background** 打开（`chrome.tabs` 不暴露给 content），
  * 所以响应里**不带 URL** —— 少一条「消息通道变成任意 URL 打开器」的路径。
  */

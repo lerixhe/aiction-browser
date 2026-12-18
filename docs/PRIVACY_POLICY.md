@@ -1,6 +1,6 @@
 # Privacy Policy for AIction
 
-**Last Updated:** December 9, 2026
+**Last Updated:** December 19, 2026
 
 ## Introduction
 
@@ -114,6 +114,23 @@ The page needs no account, and you can close it without answering anything.
   response left with that account's email. You can ask us to delete a response earlier using the contact
   address below.
 
+### 5. Feedback (optional)
+
+The Popup has a "Feedback" button that opens a feedback page inside the extension. It needs no account,
+and you can close it without writing anything.
+
+- When you submit, the extension sends your message (up to 2000 characters) and — only if you type one —
+  a contact string (e-mail, WeChat, QQ; any format) to `api.aiction.app/v1/feedback`. Along with it we
+  receive the request headers the extension always sends (extension version, platform, anonymous device
+  id) and the UI language. No page content, browsing history or tokens are included.
+- Feedback is one-way: there is no reply thread inside the extension. If you left a contact we may reach
+  out through it; if you did not, we still read the message.
+- The contact string is cleared 12 months after submission; the message itself is kept, because it is the
+  ticket. IP addresses are not stored — only a salted hash, for rate limiting.
+- Feedback lives in our own database (`api.aiction.app`), never at PostHog. The only telemetry around it
+  are three anonymous counters (page opened / submitted / failed and why); your message and contact are
+  never sent to analytics.
+
 ## How We Use Information
 
 ### Configuration Data
@@ -156,6 +173,7 @@ You can disable anonymous analytics at any time:
 - **Synced Data:** Clear through Chrome's sync settings
 - **Analytics:** Disabling telemetry stops future data collection
 - **Uninstall survey:** Free text, contact email and anonymous device id are cleared after 12 months; use the contact address below to delete a response earlier
+- **Feedback:** The optional contact is cleared after 12 months; use the contact address below to delete a ticket earlier
 
 ### Export/Import
 You can export and import your settings at any time through the extension's backup feature.

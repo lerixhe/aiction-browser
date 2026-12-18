@@ -125,6 +125,21 @@ function SettingsIcon({ color, size = 14 }: { color: string; size?: number }) {
   )
 }
 
+/** 反馈（底部第二个入口用）：对话气泡，与设置齿轮区分开 */
+function FeedbackIcon({ color, size = 14 }: { color: string; size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden="true" style={{ display: "block" }}>
+      <path
+        d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"
+        stroke={color}
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  )
+}
+
 /** 搜索镜（动作筛选空态用） */
 function SearchIcon({ color, size = 15 }: { color: string; size?: number }) {
   return (
@@ -437,6 +452,16 @@ export default function Popup() {
       // Extension context may have been invalidated
     }
     void chrome.runtime.openOptionsPage()
+    window.close()
+  }
+
+  /**
+   * 反馈：打开扩展自己的页面（`feedback.html`，见 `src/entrypoints/feedback/`）。
+   * 页面在独立标签里，Popup 直接关掉；不申请任何新权限。
+   */
+  const openFeedbackPage = () => {
+    void trackEvent("feedback_opened", { source: "popup" })
+    void chrome.tabs.create({ url: chrome.runtime.getURL("feedback.html") })
     window.close()
   }
 
@@ -1083,19 +1108,21 @@ export default function Popup() {
     lineHeight: 1.5
   }
 
+  // 底部两个入口并排：高度仍是 34，纵向占用不增加（Popup 高度是硬约束）
   const footStyle: CSSProperties = {
+    display: "flex",
+    gap: uiSpace[8],
     paddingTop: uiSpace[12]
   }
 
-  const secondaryButtonStyle: CSSProperties = {
-    width: "100%",
+  const footerButtonStyle = (active: boolean): CSSProperties => ({
+    flex: 1,
+    minWidth: 0,
     height: 34,
     borderRadius: 9,
-    background: hovered === "settings" ? `${theme.accent.primary}1A` : theme.bg.surfaceMuted,
-    border: `1px solid ${
-      hovered === "settings" ? `${theme.accent.primary}2E` : theme.border.hairline
-    }`,
-    color: hovered === "settings" ? theme.accent.primary : theme.text.primary,
+    background: active ? `${theme.accent.primary}1A` : theme.bg.surfaceMuted,
+    border: `1px solid ${active ? `${theme.accent.primary}2E` : theme.border.hairline}`,
+    color: active ? theme.accent.primary : theme.text.primary,
     fontFamily: uiTypography.fontFamily,
     fontSize: 12.5,
     fontWeight: uiTypography.fontWeight.semibold,
@@ -1103,9 +1130,12 @@ export default function Popup() {
     alignItems: "center",
     justifyContent: "center",
     gap: 7,
+    // 两列并排后每列只有一半宽：文案不换行，避免 34px 高度被撑破
+    whiteSpace: "nowrap",
+    overflow: "hidden",
     cursor: "pointer",
     transition: `background ${uiMotion.durationFast} ${uiMotion.easingStandard}, color ${uiMotion.durationFast} ${uiMotion.easingStandard}, border-color ${uiMotion.durationFast} ${uiMotion.easingStandard}`
-  }
+  })
 
   const renderProviderItem = (provider: ProviderConfig) => {
     const selected = provider.id === settings?.activeProviderId && engine?.kind !== "official"
@@ -1545,16 +1575,25 @@ export default function Popup() {
 
       {renderActionList()}
 
-      {/* 底部：设置入口（全屏唯一入口） */}
+      {/* 底部：设置 + 反馈（两个入口并排，高度不变） */}
       <div style={footStyle}>
         <button
           type="button"
           onClick={openOptionsPage}
           onMouseEnter={() => setHovered("settings")}
           onMouseLeave={() => setHovered(null)}
-          style={secondaryButtonStyle}>
+          style={footerButtonStyle(hovered === "settings")}>
           <SettingsIcon color="currentColor" />
           {t("popup.openSettings")}
+        </button>
+        <button
+          type="button"
+          onClick={openFeedbackPage}
+          onMouseEnter={() => setHovered("feedback")}
+          onMouseLeave={() => setHovered(null)}
+          style={footerButtonStyle(hovered === "feedback")}>
+          <FeedbackIcon color="currentColor" />
+          {t("popup.feedback")}
         </button>
       </div>
     </div>
