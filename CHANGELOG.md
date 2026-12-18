@@ -48,6 +48,15 @@
   失败注入与自测断言）。
 - 测试：`src/entrypoints/__tests__/feedback-submit.test.ts`（rune 计数校验 / 错误映射 / 埋点分桶）。
 
+### 变更（文案：官方服务 → AIction Cloud）
+
+- 内置托管引擎在**所有界面文案**里改名为 **AIction Cloud**（此前自称「官方服务 / Official service」，
+  插件不该用「官方」给自己命名）。7 语言的 i18n 字典、`public/_locales/*` 的扩展描述、
+  商店文案与 README / 隐私政策同步；`store/listing.md` 的短描述与 `_locales` 仍逐字符一致。
+- **只改展示名，不动内部标识**：`useOfficialService` / `officialModel` / `kind: "official"` /
+  `aiction:auth.officialModels` / `official_service_used` 埋点与 `aiction-api` 契约里的 `official` 语义全部保留
+  —— 这些是 storage 键与协议口径，改名要写迁移且收益为零。
+
 ## [0.9.0] - 2026-12-18
 
 GitHub Release 已发，**未提商店审核**（商店仍 `0.6.0`）。与 `aiction-api` v1.5.0 配套：

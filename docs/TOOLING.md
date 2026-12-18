@@ -34,7 +34,7 @@ logo_raw.jpg ──[ generate-icons.ts ]──> src/assets/icon.png + store/icon
 | 8 | 宣传图设计简报 | `docs/gemini-promo-brief.md`（非代码） | 配色表 + 4 张宣传图标语清单（第 6 项 promo 工具的实际来源） | — | 历史输入 |
 | 9 | 凭据边界检查 | `npm run check:auth-boundary`（`scripts/check-auth-boundary.ts`） | content script / pdf-viewer 的 import 白名单 → 越界即失败 | — | 可用，`build` 前置 |
 | 10 | i18n 一致性门禁 | `npm run check:i18n`（`scripts/check-i18n.ts`） | registry + 字典 + `public/_locales` 对齐 + 匹配矩阵 → 断言报告 | — | 可用（构建前手动跑） |
-| 11 | 官方 API mock 网关 | `npm run mock:api`（`scripts/mock-official-api.mjs`） | 模拟 `/auth/*`、`/v1/me`、`/v1/models`、SSE 对话；`--selftest` 走完整流程 | 无 | 可用；**不是契约**，只给 dev 联调 |
+| 11 | AIction Cloud API mock 网关 | `npm run mock:api`（`scripts/mock-official-api.mjs`） | 模拟 `/auth/*`、`/v1/me`、`/v1/models`、SSE 对话；`--selftest` 走完整流程 | 无 | 可用；**不是契约**，只给 dev 联调 |
 
 其余易被误当成「工具」的东西：`docs/images/options-ui/*.jpg` 是**手工截的**设置页改造前后对比图，
 没有生成脚本。旧的 README 配图（工具栏 / 对话窗 / 设置页截图与 7MB 演示 gif）已删除，
@@ -114,7 +114,7 @@ npx tsx scripts/check-icons.ts
 |------|------|-----------|
 | `check-auth-boundary.ts` | 白名单校验：content script / pdf-viewer 不得 import 会碰 token 的 auth 模块（允许 `types` / `facade` / `use-auth-snapshot` / `actions` / `official-model`） | 每次 `npm run build`（已挂前置）；动了 auth 模块导出面时也单独跑 |
 | `check-i18n.ts` | 断言 registry 的 tag 合法、`_locales` 与字典键集对齐、`default_locale` 正确、匹配矩阵符合预期 | 加 / 删语言、改匹配规则、改 `_locales` 文案后 |
-| `mock-official-api.mjs` | 本地「官方服务」网关：账号、权益、模型白名单、SSE 对话（不校验签名、不做预扣回填、套餐可切） | 没有真后端时调官方链路；`--selftest` 可作为无 UI 冒烟 |
+| `mock-official-api.mjs` | 本地 AIction Cloud 网关：账号、权益、模型白名单、SSE 对话（不校验签名、不做预扣回填、套餐可切） | 没有真后端时调 AIction Cloud 链路；`--selftest` 可作为无 UI 冒烟 |
 
 ## 3. 已知问题（**均未修复**，动手前先看）
 

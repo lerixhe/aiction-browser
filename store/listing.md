@@ -20,8 +20,8 @@
 
 | 语言 | 文案 | 字符 |
 |------|------|------|
-| English | `Select text to explain, summarize, translate or chat. Sign in for our official service, or use your own API key. Reads PDFs.` | 124 |
-| 中文 | `在任意网页划词，一键解释、总结、翻译或追问，动作与提示词完全自定义。登录后可用官方服务，也可用自己的 API Key。含 PDF 阅读器。` | 69 |
+| English | `Select text to explain, summarize, translate or chat. Sign in for AIction Cloud, or use your own API key. Reads PDFs.` | 120 |
+| 中文 | `在任意网页划词，一键解释、总结、翻译或追问，动作与提示词完全自定义。登录后可用 AIction Cloud，也可用自己的 API Key。含 PDF 阅读器。` | 72 |
 
 > ⚠️ 2025-02 拒审（Yellow Argon / 关键字垃圾内容）后已移除短描述里的第三方厂商名。
 > 旧版中文短描述列举了四家厂商名（如「直连 A/B/C/D」），**不要回退**，详见 §6。
@@ -36,7 +36,7 @@ Chrome Web Store 的详细描述是**纯文本渲染**，不支持 Markdown / HT
 ```
 Select text on any page and a small toolbar appears. Pick an action, watch the answer stream in, then keep asking in a floating chat panel.
 
-Sign in and use the official service right away, or plug in the API key and model you already pay for — your endpoint, your bill.
+Sign in and use AIction Cloud right away, or plug in the API key and model you already pay for — your endpoint, your bill.
 
 ▸ HOW IT WORKS
 1. Select text on a page.
@@ -48,7 +48,7 @@ Most text-selection tools give you fixed buttons. In AIction every button is a p
 Two actions are built in: Explain, and Translate with automatic Chinese ↔ English direction.
 
 ▸ TWO ENGINES
-Official service: sign in and use the built-in models without an API key or any setup. The same account works across devices. Both engines are one switch apart in the settings.
+AIction Cloud: sign in and use the built-in models without an API key or any setup. The same account works across devices. Both engines are one switch apart in the settings.
 
 Bring your own model: AIction also talks to a service you already have. Any endpoint that follows the OpenAI chat completions format works — a mainstream API provider, an aggregator, or a gateway you host yourself. Enter the base URL, key and model name once, then switch between saved providers from the toolbar popup without leaving the page.
 
@@ -66,7 +66,7 @@ Open a PDF with AIction and selection, actions and chat work inside the document
 
 ▸ PRIVACY
 With your own API key, the selected text, page content and AI replies travel directly from your browser to the endpoint you configure — they never reach our servers, and we never see your key.
-With the official service, the same content goes to our gateway (api.aiction.app) and is forwarded to the model provider that answers it. Usage is counted to keep the service healthy; message content is not used for analytics. Switch engines at any time.
+With AIction Cloud, the same content goes to our gateway (api.aiction.app) and is forwarded to the model provider that answers it. Usage is counted to keep the service healthy; message content is not used for analytics. Switch engines at any time.
 We collect only anonymous usage statistics (feature counts, response latency) to improve the extension. You can turn this off at Settings → About. If you uninstall, an optional survey page opens once; it only sends what you choose to fill in.
 
 ▸ OPEN SOURCE
@@ -80,7 +80,7 @@ Contact: support@aiction.app
 ```
 在任意网页选中一段文字，工具栏会立刻浮现。选一个动作，看 AI 流式作答，然后在浮动面板里继续追问。
 
-登录后即可使用官方服务，也可以填你自己已有的 API Key 与模型 —— 你的端点、你的账单。
+登录后即可使用 AIction Cloud，也可以填你自己已有的 API Key 与模型 —— 你的端点、你的账单。
 
 ▸ 怎么用
 1. 在网页上选中文字。
@@ -92,7 +92,7 @@ Contact: support@aiction.app
 内置两个动作：解释，以及中英互译（按原文主体语言自动判定方向）。
 
 ▸ 两种引擎
-官方服务：登录后零配置即可对话，无需自备 API Key；同一账号可在多台设备复用。两种引擎在设置里一键切换。
+AIction Cloud：登录后零配置即可对话，无需自备 API Key；同一账号可在多台设备复用。两种引擎在设置里一键切换。
 
 用你自己的模型：AIction 也支持调用你自己已有的 AI 服务。任何遵循 OpenAI chat completions 格式的端点都能用 —— 你订阅的服务商、聚合 API，或自建网关。填入地址、密钥与模型名即可，之后在工具栏弹窗里随时切换，不必离开当前页面。
 
@@ -110,7 +110,7 @@ Contact: support@aiction.app
 
 ▸ 隐私
 使用自己的 API Key 时，选中文字、页面内容与 AI 回复直接从浏览器发往你自己配置的端点，不经过我们的服务器，我们也拿不到你的 Key。
-使用官方服务时，同样的内容会发往我们的网关（api.aiction.app），再由网关转发给作答的模型服务商；网关会记录用量以保障服务稳定，消息内容不用于产品分析。随时可切回自己的 Key。
+使用 AIction Cloud 时，同样的内容会发往我们的网关（api.aiction.app），再由网关转发给作答的模型服务商；网关会记录用量以保障服务稳定，消息内容不用于产品分析。随时可切回自己的 Key。
 我们只收集匿名的使用统计（功能使用次数、响应耗时）来改进产品，可在「设置 → 关于」里随时关闭。卸载时会打开一次可选的调研页，只发送您主动填写的内容。
 
 ▸ 开源

@@ -2,7 +2,7 @@
 
 > Select text → Trigger AI → Continue in chat
 
-A lightweight Chrome extension for getting AI help on selected web content: select text, pick an action from the toolbar, read the streamed answer, then keep asking in a floating panel. Two engines to choose from: the optional official service (sign in and use the built-in models with zero setup) or any endpoint that follows the OpenAI chat completions format — your key, your model, your bill.
+A lightweight Chrome extension for getting AI help on selected web content: select text, pick an action from the toolbar, read the streamed answer, then keep asking in a floating panel. Two engines to choose from: AIction Cloud (sign in and use the built-in models with zero setup) or any endpoint that follows the OpenAI chat completions format — your key, your model, your bill.
 
 > 🛒 **Available on the Chrome Web Store:**
 > **[Install AIction from Chrome Web Store](https://chromewebstore.google.com/detail/aiction-custom-ai-actions/heedegdamjmjffdojaihadbndemmocin?utm_source=github)**
@@ -46,9 +46,9 @@ Every toolbar button is a prompt template. Write `{selection}` wherever the sele
 | Explain | Explains the selection: conclusion first, no restating the text, length matched to the complexity of the content |
 | Translate | Auto-directional Chinese ↔ English: mainly-English → Simplified Chinese, mainly-Chinese → English; translation only, original formatting kept |
 
-### Official service (optional)
+### AIction Cloud (optional)
 
-Sign in and use the official built-in models — no key, no provider to configure, and the same account works across devices. You can switch engines at any time in Options → Account or in the toolbar popup.
+Sign in and use AIction Cloud's built-in models — no key, no provider to configure, and the same account works across devices. You can switch engines at any time in Options → Account or in the toolbar popup.
 
 Using it means your selected text goes to our gateway and is forwarded to the model provider answering it — see [Privacy](#privacy) below. If you'd rather keep your content away from our servers, use your own model instead.
 
@@ -69,7 +69,7 @@ Nothing is sent unless you fill it in — an empty field means "endpoint / model
 
 Output and context limits differ per provider copy of the same model, so the numbers from the data source are shown as hints only — the endpoint's own limit wins.
 
-These fields apply to your own providers. The official service deliberately takes no model parameters from the client — its limits are clamped server-side, so a mis-set field can never turn into a 400.
+These fields apply to your own providers. AIction Cloud deliberately takes no model parameters from the client — its limits are clamped server-side, so a mis-set field can never turn into a 400.
 
 ### Read the selection aloud
 
@@ -106,7 +106,7 @@ Then:
 
 ## Quick Start
 
-Select text on any page → pick an action on the toolbar → keep asking in the panel. Sign in to use the official service — there is nothing else to configure.
+Select text on any page → pick an action on the toolbar → keep asking in the panel. Sign in to use AIction Cloud — there is nothing else to configure.
 
 Want to use your own model instead?
 
@@ -129,8 +129,8 @@ Want to use your own model instead?
 
 | Row | What it shows |
 |-----|---------------|
-| Sign-in state | Sign in / sign out. Sign in to use the built-in official models and keep the same account across devices |
-| AI engine | Official service ⇄ my own API key. This is the single switch that decides where requests go |
+| Sign-in state | Sign in / sign out. Sign in to use AIction Cloud models and keep the same account across devices |
+| AI engine | AIction Cloud ⇄ my own API key. This is the single switch that decides where requests go |
 
 ### Other settings
 
@@ -147,9 +147,9 @@ Want to use your own model instead?
 
 **With your own API key:** selected text, page content and AI replies go straight from your browser to the endpoint you configured — they never reach our servers, and we never see your key.
 
-**With the official service:** the same content goes to our gateway (`api.aiction.app`) and is forwarded to the model provider that answers it. Requests are authenticated with an account token (signed in); it stays inside the extension's own storage — never in page scripts, never synced to your Google account, never sent to the analytics provider. Usage records keep the model id, token counts and status, not the content of your messages, and conversations stay in memory in the tab.
+**With AIction Cloud:** the same content goes to our gateway (`api.aiction.app`) and is forwarded to the model provider that answers it. Requests are authenticated with an account token (signed in); it stays inside the extension's own storage — never in page scripts, never synced to your Google account, never sent to the analytics provider. Usage records keep the model id, token counts and status, not the content of your messages, and conversations stay in memory in the tab.
 
-Signing in is required for the official service. Anonymous usage statistics (feature counts, response latency) can be turned off in Settings → About. See [docs/PRIVACY_POLICY.md](docs/PRIVACY_POLICY.md).
+Signing in is required for AIction Cloud. Anonymous usage statistics (feature counts, response latency) can be turned off in Settings → About. See [docs/PRIVACY_POLICY.md](docs/PRIVACY_POLICY.md).
 
 ## Architecture
 
@@ -168,7 +168,7 @@ Options / Popup / PDF viewer
 
 Popup can also ask the content script to open a blank panel in the current tab (`AICTION_OPEN_CHAT`), so the question starts on the page rather than in the popup.
 
-Which engine is in use — the official service or one of your own providers — is decided in exactly one place (`resolveActiveProvider`), so the popup, the settings page and the request path cannot disagree. Official credentials are injected only in the background: the UI only gets a read-only snapshot (sign-in state and model name) and asks the background which model is actually being used (`AICTION_ENGINE_REQUEST`).
+Which engine is in use — AIction Cloud or one of your own providers — is decided in exactly one place (`resolveActiveProvider`), so the popup, the settings page and the request path cannot disagree. Official credentials are injected only in the background: the UI only gets a read-only snapshot (sign-in state and model name) and asks the background which model is actually being used (`AICTION_ENGINE_REQUEST`).
 
 Architecture & dev guide: [AGENTS.md](AGENTS.md) · Docs index: [docs/README.md](docs/README.md)
 
@@ -192,7 +192,7 @@ Architecture & dev guide: [AGENTS.md](AGENTS.md) · Docs index: [docs/README.md]
 | `npm test` | Unit tests (vitest, `chrome.*` stubbed) |
 | `npm run check:i18n` | Verify every locale dictionary matches the `en` key set |
 | `npm run check:auth-boundary` | Verify no credential module is reachable from content scripts |
-| `npm run mock:api` | Local mock of the official API (accounts, quota, streaming chat); `--selftest` runs its assertions |
+| `npm run mock:api` | Local mock of the AIction Cloud API (accounts, quota, streaming chat); `--selftest` runs its assertions |
 | `npm run zip` | Package the extension bundle |
 | `npm run screenshots` / `screenshots:frame` | Re-shoot / re-frame the store screenshots |
 | `npm run icons` | Regenerate extension icons from `logo_raw.jpg` |

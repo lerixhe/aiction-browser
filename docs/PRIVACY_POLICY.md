@@ -31,7 +31,7 @@ This Privacy Policy describes how AIction ("we", "our", or "the extension") coll
 - API connection test results (success/failure, latency)
 - **Error diagnostics** (see below)
 - Anonymous usage identifier (randomly generated UUID)
-- **Account state for the official service** (enum values only): a randomly generated device id,
+- **Account state for AIction Cloud** (enum values only): a randomly generated device id,
   sign-in state (`signed-in` / `anonymous` / `signed-out`), your plan tier
   (`anonymous` / `free` / `pro` / `max` / `unknown` — `anonymous` is the unsigned-in device principal,
   not a paid tier; `unknown` means that surface had no account snapshot to read),
@@ -64,7 +64,7 @@ Before leaving your browser, these fields are scrubbed of credentials: API keys 
 
 **Analytics Provider:** We use PostHog for anonymous usage analytics. Analytics can be disabled at any time in the extension settings.
 
-**Sign-in (separate from analytics):** Signing in is optional and is the only flow that talks to our account API. It exchanges a randomly generated device id, this extension's id, and — only after you approve the sign-in page — a session token. The token stays inside the extension's own storage (never in page scripts, never synced to your Google account), and signing out removes it from this device. Credentials are never sent to PostHog. Signing in is required for the official service; without it, all BYOK features remain available.
+**Sign-in (separate from analytics):** Signing in is optional and is the only flow that talks to our account API. It exchanges a randomly generated device id, this extension's id, and — only after you approve the sign-in page — a session token. The token stays inside the extension's own storage (never in page scripts, never synced to your Google account), and signing out removes it from this device. Credentials are never sent to PostHog. Signing in is required for AIction Cloud; without it, all BYOK features remain available.
 
 **Subscriptions (separate from analytics):** Upgrading is handled on our website. The extension asks our API
 for a checkout link, opens it in a new tab, and then polls your own account endpoint so the new plan shows up
@@ -82,7 +82,7 @@ selected in the extension:
 - We do not see, store, or transmit your text to our servers
 - Conversations are stored only in memory and are cleared when you close the page
 
-**Official service (optional, requires signing in)**
+**AIction Cloud (optional, requires signing in)**
 - The messages needed for the reply (your selected text plus the conversation so far, and the system
   prompt) are sent to our gateway at `api.aiction.app`, which forwards them to the underlying model
   provider and streams the reply back
@@ -150,7 +150,7 @@ We do not sell, trade, or otherwise transfer your information to third parties.
 **Third-Party Services:**
 - **PostHog:** Anonymous analytics data only (can be disabled)
 - **Your AI Provider:** Text you choose to process (controlled by you)
-- **Our gateway and its model providers:** only if you use the optional official service
+- **Our gateway and its model providers:** only if you use the optional AIction Cloud
 
 ## Data Security
 
@@ -211,6 +211,6 @@ https://github.com/lerixhe/aiction-browser
 ---
 
 **Note:** With your own API key, text is processed by the endpoint you configure and never reaches our
-servers. With the official service, it is forwarded through our gateway to the model provider answering
+servers. With AIction Cloud, it is forwarded through our gateway to the model provider answering
 it. In both cases we do not keep your conversations: they live in the page's memory and are discarded
 when you close or reload the tab.
