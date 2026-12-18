@@ -9,6 +9,12 @@
 
 ## [Unreleased]
 
+## [0.10.0] - 2026-12-18
+
+GitHub Release 已发，**未提商店审核**（商店仍 `0.6.0`）。与 `aiction-api` v1.6.0 配套：
+网关把流中途失败显式告诉客户端、并新增反馈工单接口。本版同时把「登录即可免费使用官方 AI」
+做成各处的主入口、加了首启欢迎页，并把内置引擎正式叫 **AIction Cloud**。
+
 内测用户反馈「内建 AI 连不上，或连上了一会儿就断线、一个字都没翻出来」。这一版是配套
 `aiction-api` 的加固：网关开始把流中途的失败显式告诉客户端，客户端则要把这句话显示出来，
 并且别让自己（MV3 service worker）在长回答里被回收。
@@ -48,6 +54,34 @@
   失败注入与自测断言）。
 - 测试：`src/entrypoints/__tests__/feedback-submit.test.ts`（rune 计数校验 / 错误映射 / 埋点分桶）。
 
+### 新增（登录即可免 Key 用官方 AI）
+
+- **Popup 空态改成主入口**：没有任何引擎且未登录时，原来那句「添加 API 供应商」把首启用户指向
+  需要自己申请密钥的路；现在同一位置渲染「免费官方 AI」卡片——标题 + 一行说明 + 实心「登录即可开始」
+  按钮 + 次级「我自己有 API Key」链接，纵向不增高（实测 413px，预算 600）。
+- **官方引擎条目对未登录用户也可见**，标注「登录后可用」并在勾选位显示登录胶囊；点它直接开始登录，
+  不再静默失败（与设置页分段控件的规则一致）。
+- **头部登录按钮升为实心主色胶囊**（高度仍 22，头部仍 34）；「提问」按钮在没有引擎时不再是个死按钮，
+  未登录时直接开始登录并降为次级样式，保证卡片上的 CTA 是唯一主操作。
+- 新增埋点 `signin_cta_clicked`，带 `surface`（`popup-header` / `popup-empty` / `popup-engine-menu` /
+  `popup-ask`）：`auth_sign_in_started` 无法回答是哪个位置真的推动了用户。
+- 7 语言新增 4 个键；文案里不含数字与价格（公开仓库）。
+
+### 新增（首启欢迎页）
+
+- **安装后打开一次欢迎页**（`src/entrypoints/welcome/`，输出 `welcome.html`）：一屏一个动作——用 Google
+  登录，或「我自己有 API Key」「稍后设置」（后两者落到设置页）。只在 `install` 分支打开，`update` 不打扰。
+  已登录状态与登录成功后渲染「一切就绪」面板，由 `useAuthSnapshot()` 驱动而非本地布尔值。
+- `SignInEntry` 收为具名白名单类型（`popup` | `options` | `welcome`），background 仍对未知值回退
+  `options`，所以该值继续以枚举进埋点；`OPEN_OPTIONS` 白名单新增 `connection`，
+  `options_opened.entry` 新增 `welcome`。7 语言新增 13 个键，无新权限、无新消息类型。
+
+### 新增（自带密钥也带会话 ID）
+
+- 自带 **CommandCode** 密钥的用户直连上游、不经过我们网关，服务端兜底帮不到他们：`/v1/chat/completions`
+  自 2026-12-23 起强制 `CommandCode-Session-Id`，所以 BYOK 路径也按对话生成并复用同一个 ID，
+  避免 12-23 之后自带密钥用户「突然不能用了」。官方通道仍由网关注入，扩展不重复发送。
+
 ### 变更（文案：官方服务 → AIction Cloud）
 
 - 内置托管引擎在**所有界面文案**里改名为 **AIction Cloud**（此前自称「官方服务 / Official service」，
@@ -56,6 +90,17 @@
 - **只改展示名，不动内部标识**：`useOfficialService` / `officialModel` / `kind: "official"` /
   `aiction:auth.officialModels` / `official_service_used` 埋点与 `aiction-api` 契约里的 `official` 语义全部保留
   —— 这些是 storage 键与协议口径，改名要写迁移且收益为零。
+
+### 变更（设置页分区名）
+
+- 左侧分区「账号」改名为 **AIction Cloud**（7 语言），与「API 供应商」并列为两个引擎入口；
+  为避免同一屏出现三次品牌，分区说明改为「账号、额度与内置模型」，卡片标题改为「我的账号」。
+  内部标识不动：分区键仍是 `account`，`#account` 深链、`SECTION_KEYS` 顺序与埋点不变。
+
+### 测试
+
+- `npm run typecheck`、`check:i18n`（358 键 / 125 断言）、`check:auth-boundary`、`npm test`
+  （22 个测试文件 / 270 个用例）全部通过；`build:dev` 产物含 `welcome.html` 与 `feedback.html`。
 
 ## [0.9.0] - 2026-12-18
 
