@@ -140,6 +140,9 @@ AI 调用统一走 Vercel AI SDK：`shared/model-provider.ts` 按 provider 的 `
     会话 ID `X-AIction-Session-Id` 同理只在官方链路加：由会话实例用 `shared/session-id.ts` 生成**一次**、
     该对话每轮复用，随消息负载交给 background。**绝不能每次请求现生成**——上游按它复用 prompt cache，
     换了值等于把缓存关掉（长对话更慢更贵）；服务端在缺头时还有按主体的兜底。
+    **唯一例外**：BYOK 端点被 `shared/commandcode-endpoint.ts` 识别为 CommandCode（主机名 `*.commandcode.ai`）
+    时，补该上游私有协议的强制头 `CommandCode-Session-Id`（不带就 400 `session_id_required`，且这条请求
+    不经过我们的网关、服务端兜底够不着）。判定只认主机名，不为其它第三方端点加任何我们的头。
     **官方模型的唯一解析入口是 `resolveEngine()`**（`provider-resolve.ts`）：`resolveActiveProvider()` 只表达
    「官方还是 BYOK」，它给不出「当前档位还能用哪个模型」。M3 初版把白名单解析只喂给界面、请求仍取
    设置里的偏好，后果是降档后每次对话 403 `model_not_allowed`，而设置页显示的是另一个模型。

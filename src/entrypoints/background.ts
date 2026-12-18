@@ -38,6 +38,7 @@ import {
   shouldRescueOfficial401,
   type ChatRequestPlan
 } from "@/shared/chat-stream"
+import { newChatSessionId } from "@/shared/session-id"
 import { fetchModelsDev } from "@/shared/models-dev"
 import { fetchOpenRouterModels } from "@/shared/openrouter"
 import { resolveEngine } from "@/shared/provider-resolve"
@@ -844,7 +845,10 @@ export default defineBackground(() => {
             { id: "test-user", role: "user", content: TEST_PROMPT }
           ],
           modelsDevData,
-          signal: controller.signal
+          signal: controller.signal,
+          // 一次性的会话 ID：让「测试连接」也能通过 CommandCode 那类强制会话头的端点
+          // （单次请求，不需要跨轮复用；真实对话的 ID 由会话实例持有）
+          sessionId: newChatSessionId()
         })
         plan = requestPlan
 

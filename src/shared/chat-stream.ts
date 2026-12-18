@@ -1,5 +1,6 @@
 import type { streamText } from "ai"
 
+import { isCommandCodeEndpoint } from "@/shared/commandcode-endpoint"
 import type { ModelsDevData } from "@/shared/models-dev"
 import { buildProviderOptions, truncateMessagesToContext } from "@/shared/model-params"
 import { resolveLanguageModel } from "@/shared/model-provider"
@@ -109,6 +110,9 @@ export function prepareChatRequest(input: {
    *
    * 缺省填 `selection_chat`：服务端白名单校验，未知值也按 `selection_chat` 计（宽容 > 拒绝），
    * 但客户端仍应显式传（调用点知道自己是划词还是页内提问）。
+   *
+   * BYOK 分支的唯一例外：端点被识别为 CommandCode 时补 `CommandCode-Session-Id`
+   * （上游私有协议的强制头，见 `commandcode-endpoint.ts`）。
    */
   if (provider.kind === "official") {
     streamParams.headers = {
@@ -116,6 +120,13 @@ export function prepareChatRequest(input: {
       "X-AIction-Feature": input.feature ?? "selection_chat",
       ...(input.sessionId ? { "X-AIction-Session-Id": input.sessionId } : {})
     }
+  } else if (input.sessionId && isCommandCodeEndpoint(provider, modelsDevData)) {
+    /**
+     * BYOK 直连 CommandCode 的 Provider API：上游要求带 `CommandCode-Session-Id`，
+     * 否则 400 `session_id_required`（这条请求不经过我们的网关，服务端兜底够不着）。
+     * 只对识别出来的 CommandCode 端点加这一个头，其余第三方端点依旧零自定义头。
+     */
+    streamParams.headers = { "CommandCode-Session-Id": input.sessionId }
   }
 
   const plan: ChatRequestPlan = {

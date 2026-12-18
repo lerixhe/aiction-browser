@@ -141,3 +141,59 @@ describe("官方对话的 401 救援判定（契约 §1.6）", () => {
     expect(shouldRescueOfficial401({ ...base, status: undefined })).toBe(false)
   })
 })
+
+/**
+ * BYOK 直连 CommandCode 的 Provider API：上游要求 `CommandCode-Session-Id`，
+ * 这条请求不经过我们的网关，服务端兜底够不着，只能在这一层补。
+ * 同时必须守住既有纪律：**非 CommandCode 端点一个自定义头都不加**。
+ */
+describe("BYOK 直连 CommandCode 的会话头", () => {
+  const cc: ProviderConfig = {
+    id: "byok-cc",
+    name: "CommandCode",
+    apiKey: "sk-cc",
+    apiBaseUrl: "https://api.commandcode.ai/provider/v1",
+    model: "xiaomi/mimo-v2.6-flash",
+    modelParams: {}
+  }
+
+  it("识别 commandcode.ai 端点时补上 CommandCode-Session-Id", () => {
+    const { streamParams } = prepareChatRequest({ provider: cc, messages, signal, sessionId: "conv-1" })
+    expect(streamParams.headers).toEqual({ "CommandCode-Session-Id": "conv-1" })
+  })
+
+  it("用户没手填 base URL、由 models.dev 提供 api 时同样识别", () => {
+    const { streamParams } = prepareChatRequest({
+      provider: { ...cc, apiBaseUrl: undefined, modelsDevId: "commandcode" },
+      messages,
+      signal,
+      sessionId: "conv-1",
+      modelsDevData: {
+        commandcode: {
+          id: "commandcode",
+          name: "CommandCode",
+          api: "https://api.commandcode.ai/provider/v1",
+          models: {}
+        }
+      }
+    })
+    expect(streamParams.headers).toEqual({ "CommandCode-Session-Id": "conv-1" })
+  })
+
+  it("自建反代 / 其它端点不识别（保持零自定义头）", () => {
+    for (const apiBaseUrl of ["https://my-relay.example/v1", "https://notcommandcode.ai/v1"]) {
+      const { streamParams } = prepareChatRequest({
+        provider: { ...cc, apiBaseUrl },
+        messages,
+        signal,
+        sessionId: "conv-1"
+      })
+      expect(streamParams.headers).toBeUndefined()
+    }
+  })
+
+  it("没有会话 ID 时不猜值（宁可不发，也不要发一个每请求都变的假 id）", () => {
+    const { streamParams } = prepareChatRequest({ provider: cc, messages, signal })
+    expect(streamParams.headers).toBeUndefined()
+  })
+})
