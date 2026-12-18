@@ -26,6 +26,8 @@ import {
   describeApiError,
   getStatusCode,
   sanitizeErrorMessage,
+  isStreamFailure,
+  streamFailureError,
   type ChatErrorCode
 } from "@/shared/errors"
 import { getSettings } from "@/shared/storage"
@@ -235,6 +237,15 @@ function localizedChatErrorMessage(code: ChatErrorCode, error: unknown, isOffici
     isOfficial &&
     (code === "network" || code === "provider_error" || code === "timeout" || code === "unknown")
   ) {
+    // 流中途失败时把网关带回来的原因附在结论后面（契约 §1.4 原文透传）。
+    // 只有这样，用户报「连上了没出字」时能贴出真因，而不是一句「官方服务不可用」。
+    // 普通网络失败（fetch 报错文案）不附加，避免给用户塞一句没有信息量的英文。
+    if (isStreamFailure(error)) {
+      const reason = sanitizeErrorMessage(getErrorMessage(error)).slice(0, 160)
+      if (reason) {
+        return `${ERROR_MESSAGES.OFFICIAL_UNAVAILABLE}（${reason}）`
+      }
+    }
     return ERROR_MESSAGES.OFFICIAL_UNAVAILABLE
   }
   return `${ERROR_MESSAGES.REQUEST_FAILED}: ${getErrorMessage(error)}`
@@ -410,7 +421,9 @@ async function streamChat(
           onEvent({ type: "chunk", content: "", reasoning_content: part.text })
           break
         case "error":
-          throw part.error
+          // 网关/上游在流中途报错（契约 §6.3.1）。AI SDK 给的可能是一句话或一个对象，
+          // 统一包成带标记的 Error：归因进 provider_error，失败文案带上真实原因。
+          throw streamFailureError(part.error)
       }
     }
   }
@@ -881,7 +894,8 @@ export default defineBackground(() => {
             } else if (part.type === "finish") {
               finishReason = part.finishReason
             } else if (part.type === "error") {
-              throw part.error
+              // 同一个包装：测试连接也要能看到真实原因（含流中途的网关错误事件）
+              throw streamFailureError(part.error)
             }
           }
         } finally {

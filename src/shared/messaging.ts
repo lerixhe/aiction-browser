@@ -56,6 +56,12 @@ interface StreamChatOptions {
   sessionId?: string
 }
 
+/**
+ * 心跳间隔。必须明显小于 MV3 的 30 秒空闲回收阈值，又要足够稀疏到没有成本；
+ * 20 秒留出一次抖动余量（service worker 启动失败后下一次也能续上）。
+ */
+const STREAM_KEEPALIVE_INTERVAL_MS = 20_000
+
 function isTerminalEvent(event: ChatStreamEvent): boolean {
   return (
     event.type === STREAM_EVENTS.COMPLETED ||
@@ -83,8 +89,25 @@ export async function streamChat(messages: ChatMessage[], options: StreamChatOpt
       return
     }
     let settled = false
+    /**
+     * 流式期间的心跳定时器。MV3 的 service worker 空闲约 30 秒就会被回收：真实对话
+     * （尤其是长回答）超过这个时间，端口一断，用户看到的就是「连上了一会就断线，
+     * 一个字都没翻出来」。端口上的消息会重置空闲计时器，所以这里定期发一个空心跳；
+     * 端口已经关掉时静默忽略——真正的断线仍由 onDisconnect 处理。
+     */
+    const heartbeat = setInterval(() => {
+      if (settled) {
+        return
+      }
+      try {
+        port.postMessage({ type: MESSAGE_TYPES.CHAT_STREAM_KEEPALIVE })
+      } catch {
+        // port already gone; onDisconnect owns that path
+      }
+    }, STREAM_KEEPALIVE_INTERVAL_MS)
 
     const cleanup = () => {
+      clearInterval(heartbeat)
       try {
         port.onMessage.removeListener(handleMessage)
         port.onDisconnect.removeListener(handleDisconnect)

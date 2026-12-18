@@ -88,7 +88,7 @@
 
 ---
 
-## 2. 现存事件清单（共 49 个）
+## 2. 现存事件清单（共 50 个）
 
 > 表格中的「触发位置」写函数/组件名而非行号，避免代码变动后失效。
 
@@ -267,6 +267,7 @@
 | `auth_sign_in_failed` | `entry`, `reason`(`window_closed`/`state_mismatch`/`server_error`/`network`/`unavailable`) | 同上，**每个失败/取消分支**（统一经 `fail()` 出口） | 登录漏斗的流失点：关窗 vs 服务端错误 |
 | `auth_signed_out` | `initiated`(`user`/`revoked`) | `signOut()` / `invalidateSession()` | 主动登出 vs 被撤销（refresh 失效） |
 | `quota_banner_shown` | `plan`, `used_ratio_bucket`(`0`/`<50`/`<80`/`<100`/`100`/`unknown`), `surface`(`options`/`popup`/`panel`) | 账号分区、Popup 账号行、面板失败态 CTA 的**首次渲染**（0.7 免费内测 `FREE_BETA_UI = true` 时三处均不再上报） | 额度/登录引导的曝光量（分母是它，分子是点击） |
+| `signin_cta_clicked` | `surface`(`popup-header`/`popup-empty`/`popup-engine-menu`/`popup-ask`), `source`(`popup`) | Popup 的四个登录入口，在发出 `AUTH_SIGN_IN` **之前**（`handleSignInFrom()`） | 哪块文案真的把人推动了：「登录即免费用官方 AI」的 CTA 转化率（分母由 `popup_opened` 提供） |
 
 口径说明：
 - `auth_sign_in_failed.reason = window_closed` **不是错误**：用户在授权页关窗或点拒绝同样是放弃信号，记一条才能算漏斗；
@@ -280,7 +281,11 @@
 - **禁止上报**邮箱、`userId` 明文、任何 token 或额度原始数值；M1 不做 `identify()`（仍是设备级 `distinct_id`，
   与「匿名额度」一起留到 M4 评估，见 §1.2）。
 - 埋点位置分工：`auth_sign_in_*` / `auth_signed_out` 在 background（`session.ts`，用 `trackBackgroundEvent`），
-  `auth_sign_in_started` / `quota_banner_shown` 在 UI（`trackEvent`）。
+  `auth_sign_in_started` / `quota_banner_shown` / `signin_cta_clicked` 在 UI（`trackEvent`）。
+- `signin_cta_clicked` 与 `auth_sign_in_started` **不是重复计数**：前者只回答「用户是从哪块界面被说服的」
+  （未登录空态卡 / 头部按钮 / 引擎菜单里的「官方服务 · 登录后可用」/ 「在当前页面提问」按钮），
+  后者回答「有没有真的发起登录」，两者之间还隔着 `OFFICIAL_AUTH_ENABLED` 这类端侧门禁。
+  只靠 `auth_sign_in_started` 无法区分入口，等于把四个 CTA 的平均值当成每一个 CTA 的效果。
 
 ### 2.10 官方服务链路（M2，background）
 
@@ -560,6 +565,7 @@
 | 2026-10-20 | 修复测试连接把端点错误误报成超时（bug，无属性变更） | `doActualTest` 原先用 `controller.signal.aborted` 判超时，而流消费完会主动 `abort()` 收尾 → 任何端点错误都被改写成 `TimeoutError`，原始 400 / 响应体全丢；改为只认定时器置的 `timedOut` 标志。同时处理 AI SDK 的 `abort` part（abort 不抛异常而是正常结束流），否则 30s 超时会被误判成 `no_content`；`stage` 改在 `start-step` 才切到 `stream`（400 建流前到达，应记 `request`） |
 | 2026-10-20 | 「测试连接」失败结果补齐全量上报 | `api_test_completed` 失败分支新增 `stage`（`validate`/`request`/`stream`/`empty`）；请求形态快照与 `warnings` 在**失败时同样上报**（原先 catch 分支拿不到 `plan`，只有诊断原文）；本地校验失败（`apiKey`/`model` 为空）也上报（原先完全不上报）；`ApiTestResponse` 失败分支带回 `warnings` / `finishReason` |
 | 2026-10-20 | 「测试连接」改走真实链路（属性变更，事件数不变） | 新增 `src/shared/chat-stream.ts`：`prepareChatRequest()` 成为**真实对话与测试连接的唯一请求构造入口**（流式 + system + 草稿 `modelParams`），`streamChat` 也改用它；测试收到首个内容块即中止并优先报 `ttft_ms`；`ApiTestRequest.payload` 新增 `modelParams`，`ApiTestResponse` 新增 `ttftMs` / `finishReason` / `warnings`（并在设置页展示）；`api_test_completed` 追加 `streaming` / `ttft_ms` / `finish_reason` / `warnings` / 请求形态快照 / provider 身份 |
+| 2026-12-18 | 流中途失败的归因（属性口径微调，事件数不变） | `chat_failed` 的 `error_code` 现在能把「网关/上游在流中途报错」归到 `provider_error`：新增 `streamFailureError()` / `isStreamFailure()`（`shared/errors.ts`）——网关的 `{error:{message}}` 事件被 AI SDK 投影成字符串，原样抛出只能落 `unknown`。仍是**结构化事实**判定（我们自己打的标记），不是文本推断。`error_detail` 照旧原文全量（抹凭据），所以失败原因现在既有桶也有原文 |
 | 2026-10-20 | 错误诊断升级（属性变更，事件数不变） | **口径调整：唯一禁区是 provider token / API Key，其余全量上报**。`chat_failed` / `api_test_completed`（失败分支）新增 `error_name` / `http_status` / `error_detail`（完整消息）/ `response_body`（完整响应体）+ provider 身份（`provider_name` / `provider_id` / `models_dev_id` / `api_base_url` / `is_custom_endpoint` / `has_api_key`）；**放弃结构猜测**（删除从文本正则抓状态码、从 JSON 抠 `error.type`、URL/长串/引号块打码）；新增 `src/shared/redact.ts`（只抹凭据）与上报出口护栏 `sanitizeProperties()`；`ChatStreamFailedEvent` 新增可选 `diagnostics` / `provider`；**修正违例**：`edge_tts_synthesize.error` → `error_detail`（抹凭据）；`provider_switched.from/to_provider` 名称禁令解除（provider 名称允许上报）；同步 `docs/PRIVACY_POLICY.md` 与 `options.about.telemetryDesc` 文案 |
 | 2026-10-20 | **v0.6.0 发布｜净变化汇总（事件 +1 → 40 个）** | **事件**：+`popup_ask_clicked`（`result`/`source`）。**属性**：`chat_failed` 与 `api_test_completed`（失败分支）追加 `error_name` / `http_status` / `error_detail` / `response_body` + provider 身份（`provider_name` / `provider_id` / `models_dev_id` / `api_base_url` / `is_custom_endpoint` / `has_api_key`）；`api_test_completed` 追加 `stage` / `streaming` / `ttft_ms` / `finish_reason` / `warnings` + 请求形态快照（`message_count` / `input_chars` / `truncated` / `max_tokens` / `context_size` / `reasoning` / `reasoning_effort` / `provider_options`）；`edge_tts_synthesize` 的 `error` 拆为 `error_name` + `error_detail`。**机制**：新增 `src/shared/redact.ts`（只抹凭据）与出口护栏 `sanitizeProperties()`；`classifyChatError()` 删除全部关键词/正则兜底。**0.5.0 → 0.6.0 其余事件（含 `popup_opened` / `provider_switched` / `action_enabled_toggled`）事件名与属性零增删**；`provider_switched` 名称禁令虽已放开，实际仍未上报 `from/to_provider` |
 | 2026-10-20 | i18n 语言偏好值域改名（属性值变更，事件数不变） | 「跟随系统」→「自动（跟随浏览器）」：`settings.language` 的自动项存储值由 `system` 改为 `browser`（读取时兼容旧值，写回即迁移）；`language_changed` 的 `from_language` / `to_language` 值域随之变为 `browser` + 各 locale id，**历史 `system` 与 `browser` 同义**；判定来源收敛为只读 `chrome.i18n.getUILanguage()`（不再读 `navigator.*`，避免 macOS 上退化成跟随系统） |
@@ -574,3 +580,4 @@
 | 2026-10-24 | 订阅与结算 M3 埋点（+2 → 49 个事件） | 新增 §2.11：`checkout_started`（`plan`/`period`/`source`，结算页真的打开后才报）、`subscription_activated`（`plan`/`period`/`is_first`/`elapsed_bucket`/`source`，轮询发现**升级**时报）；两者都在 UI（`AccountSection.tsx` 的账号页）上报 —— 轮询必须放 UI（MV3 的 SW 空闲 30s 被回收，`setTimeout` 会丢）。`model_selected` 新增第四处调用点（官方模型选择器，`provider_type: official`），属性零增删。价格 / 货币值 / `session_id` / `Idempotency-Key` 一律不上报 |
 | 2026-12-14 | 免费内测隐藏额度 UI（事件名与属性不变，事件数仍 49） | `FREE_BETA_UI = true` 时账号分区与 Popup 不再渲染套餐 / 额度，`quota_banner_shown` 的三处曝光（options / popup / panel）随之停止上报——分母变成「看不到额度的人」会让曝光→点击的比率失真，不如不上报。其余 48 个事件与全部属性未变；`FREE_BETA_UI = false` 即恢复 |
 | 2026-10-23 | SDK 入口改为 `module.slim.no-external`（事件/属性零变更，纯体积优化） | `module.no-external` 新版 minify 后 369 KB（旧版 205 KB），换 slim 变体后 163 KB → content script 899 → 707 kB（连旧 SDK 都小 42 kB）、总包 4.93 → 4.35 MB。实测（Playwright + 真实 bundle，请求全拦截）：`__loaded` / `bootstrap.distinctID` / `capture` 行为与 no-external 一致，只发一条 `POST /e/`，`properties.distinct_id` = 稳定匿名 ID，**无 `/flags`、无外部 CDN 请求、无 `$exception`**；`pagehide` 时队列正确 flush（事件送达）。副产品：`[Surveys] PostHog Extensions not found.` 这条 console error 消失（slim 里没有 surveys 扩展） |
+| 2026-12-16 | Popup 登录引导重做（+1 → 50 个事件） | 新增 `signin_cta_clicked`（`surface` 四取一）：头部登录按钮改实心主色、未登录空态卡从「添加 API 提供商」改成「免费使用官方 AI + 登录 CTA」、引擎菜单对未登录用户也渲染「官方服务 · 登录后可用」（点击直接拉起登录）、「在当前页面提问」在没有引擎且未登录时不再禁用而是触发登录。均只改 UI 与文案，其余 49 个事件与全部属性未变 |

@@ -111,3 +111,49 @@ describe("streamChat 的请求负载", () => {
     expect(payload).not.toHaveProperty("feature")
   })
 })
+
+/**
+ * MV3 的 service worker 空闲约 30 秒就被回收。真实对话超过这个时长时，
+ * 端口一断，用户看到的是「连上了一会就断线，一个字都没翻出来」。
+ * 心跳必须在流式期间按固定节奏发生，并在收尾后停掉。
+ */
+describe("streamChat 的 service worker 心跳", () => {
+  afterEach(() => {
+    vi.useRealTimers()
+    vi.unstubAllGlobals()
+  })
+
+  it("流式期间每 20 秒发一次心跳，收尾后停止", async () => {
+    vi.useFakeTimers()
+    const posted: { type?: string }[] = []
+    const listeners: ((event: unknown) => void)[] = []
+    const port = {
+      onMessage: {
+        addListener: (fn: (event: unknown) => void) => listeners.push(fn),
+        removeListener: vi.fn()
+      },
+      onDisconnect: { addListener: vi.fn(), removeListener: vi.fn() },
+      postMessage: (message: { type?: string }) => {
+        posted.push(message)
+        // 故意不在这里结束：模拟一个超过 30 秒的长回答
+      },
+      disconnect: vi.fn()
+    }
+    vi.stubGlobal("chrome", { runtime: { connect: () => port, lastError: undefined } })
+
+    const done = streamChat([{ id: "m1", role: "user", content: "hi" }], {
+      onEvent: () => undefined
+    })
+    expect(posted.map((message) => message.type)).toEqual([MESSAGE_TYPES.CHAT_STREAM_START])
+
+    await vi.advanceTimersByTimeAsync(20_000)
+    await vi.advanceTimersByTimeAsync(20_000)
+    expect(posted.filter((message) => message.type === MESSAGE_TYPES.CHAT_STREAM_KEEPALIVE)).toHaveLength(2)
+
+    for (const listener of listeners) listener({ type: "completed" })
+    await expect(done).resolves.toBeUndefined()
+
+    await vi.advanceTimersByTimeAsync(60_000)
+    expect(posted.filter((message) => message.type === MESSAGE_TYPES.CHAT_STREAM_KEEPALIVE)).toHaveLength(2)
+  })
+})

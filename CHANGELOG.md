@@ -7,6 +7,27 @@
 跨仓库的产品版本对照（api / admin / website / browser）只在维护者本地的私有仓库台账里
 （本仓库是公开仓库，商业与后端内部文档不入库，见 `AGENTS.md` 的「仓库边界」）。语义化版本。
 
+## [Unreleased]
+
+内测用户反馈「内建 AI 连不上，或连上了一会儿就断线、一个字都没翻出来」。这一版是配套
+`aiction-api` 的加固：网关开始把流中途的失败显式告诉客户端，客户端则要把这句话显示出来，
+并且别让自己（MV3 service worker）在长回答里被回收。
+
+### 修复
+
+- **流中途失败不再显示成通用文案**：网关现在发 `data: {"error":{"code":"upstream_error","message":"…"}}`
+  （不发 usage、不发 `[DONE]`，见 `aiction-api` 契约 §6.3.1）。`@ai-sdk/openai-compatible` 把它投影成一句话，
+  原先只能归到 `unknown` → 面板显示「官方服务不可用」。现在 `streamFailureError()` 给它打结构化标记：
+  归因进 `provider_error`，结论后面附上真实原因（`sanitizeErrorMessage` 抹凭据 + 截断 160 字），
+  用户报障时能直接贴出原因。「测试连接」走同一条包装。
+
+### 修复（MV3 生命周期）
+
+- **流式期间每 20 秒发一次端口心跳**（`MESSAGE_TYPES.CHAT_STREAM_KEEPALIVE`，`shared/messaging.ts`）。
+  MV3 的 service worker 空闲约 30 秒就被回收，超过这个时长的对话会在端口断开时报
+  `STREAM_DISCONNECTED` —— 正是「连上了一会就断线，一个字都没翻出来」的客户端版本。
+  心跳在收尾时清除；background 对未知消息类型本来就忽略，不需要改动协议。
+
 ## [0.9.0] - 2026-12-18
 
 GitHub Release 已发，**未提商店审核**（商店仍 `0.6.0`）。与 `aiction-api` v1.5.0 配套：

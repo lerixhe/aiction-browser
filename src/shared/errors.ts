@@ -42,6 +42,35 @@ export function getErrorMessage(error: unknown): string {
 }
 
 /**
+ * 网关在流中途发来的错误事件（契约 §6.3.1）。
+ *
+ * 为什么要包一层：`@ai-sdk/openai-compatible` 把 `data: {"error":{"message":…}}` 投影成
+ * 一个**字符串**错误，既没有 `statusCode` 也没有 `name`。原样抛出的话，
+ * `classifyChatError` 只能落到 `unknown`，面板显示的是通用「官方服务不可用」，
+ * 用户复述问题时说不出任何细节，等于又一次静默失败。
+ * 打上结构化的 `streamFailure` 标记后：归因进 `provider_error`，文案带上真实原因。
+ */
+export function streamFailureError(detail: unknown): Error {
+  // 已经是 Error 就别包：AI SDK 对「HTTP 4xx/5xx」给的是带 `statusCode` 的 APICallError，
+  // 包一层会把状态码弄丢，`classifyChatError` 与埋点都会降级成 unknown。
+  if (detail instanceof Error) {
+    return detail
+  }
+  const error = new Error(getErrorMessage(detail)) as Error & { streamFailure?: boolean }
+  error.streamFailure = true
+  return error
+}
+
+/** 是否为「网关/上游在流中途报错」（结构化标记，不做文本推断） */
+export function isStreamFailure(error: unknown): boolean {
+  return (
+    typeof error === "object" &&
+    error !== null &&
+    (error as { streamFailure?: unknown }).streamFailure === true
+  )
+}
+
+/**
  * Check if error is an AbortError
  */
 export function isAbortError(error: unknown): boolean {
@@ -104,6 +133,9 @@ export function getStatusCode(error: unknown): number | undefined {
  */
 export function classifyChatError(error: unknown): ChatErrorCode {
   if (isAbortError(error)) return "aborted"
+  // 流中途失败是一个**结构化事实**（我们自己打的标记），不是从文案猜的：
+  // 它既不是网络不通，也不是鉴权问题，归到 provider_error 才是对的桶。
+  if (isStreamFailure(error)) return "provider_error"
 
   const message = getErrorMessage(error)
   if (message === ERROR_MESSAGES.NO_API_KEY) return "no_api_key"

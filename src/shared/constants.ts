@@ -4,6 +4,12 @@ import { i18nStore } from "@/shared/i18n/index"
 export const MESSAGE_TYPES = {
   CHAT_STREAM_START: "AICTION_CHAT_STREAM_START",
   CHAT_STREAM_CANCEL: "AICTION_CHAT_STREAM_CANCEL",
+  /**
+   * 流式期间的心跳（content script → background）。MV3 的 service worker 空闲约 30 秒
+   * 就会被回收，一轮长对话会被当场掐断（用户看到的是「连上了一会就断线，一个字都没有」）。
+   * 端口上任何一次 postMessage 都会重置空闲计时器；background 对未知类型直接忽略。
+   */
+  CHAT_STREAM_KEEPALIVE: "AICTION_CHAT_STREAM_KEEPALIVE",
   STREAM_PORT_NAME: "AICTION_STREAM",
   API_TEST_REQUEST: "AICTION_API_TEST_REQUEST",
   FETCH_MODELS_REQUEST: "AICTION_FETCH_MODELS_REQUEST",
