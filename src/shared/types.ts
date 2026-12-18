@@ -121,6 +121,12 @@ export interface ChatStreamStartRequest {
      * 不放在 body / 路径里：body 会与 AI SDK 的 providerOptions 互扰，路径会扭曲 baseURL 语义。
      */
     feature?: ChatFeature
+    /**
+     * 会话 ID（契约 §1.3，官方链路的请求头 `X-AIction-Session-Id`）：**一个对话生成一次、每轮复用**。
+     * 由内容脚本的会话实例生成（`shared/session-id.ts`），background 只在官方链路把它写成请求头。
+     * 上游按它复用 prompt cache；缺省时服务端按主体派生兜底（滚动升级期不失败）。
+     */
+    sessionId?: string
   }
 }
 

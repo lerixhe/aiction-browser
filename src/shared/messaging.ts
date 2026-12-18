@@ -49,6 +49,11 @@ interface StreamChatOptions {
   signal?: AbortSignal
   /** 计费主体（契约 §6.1）：只有官方链路用，但**由调用点填**（background 不知道你是划词还是页内提问） */
   feature?: ChatFeature
+  /**
+   * 会话 ID（契约 §1.3）：由会话实例生成一次、该对话每轮复用。
+   * 每轮都传同一个值，上游才能复用 prompt cache（见 `shared/session-id.ts`）。
+   */
+  sessionId?: string
 }
 
 function isTerminalEvent(event: ChatStreamEvent): boolean {
@@ -64,7 +69,8 @@ export async function streamChat(messages: ChatMessage[], options: StreamChatOpt
     type: MESSAGE_TYPES.CHAT_STREAM_START,
     payload: {
       messages,
-      ...(options.feature ? { feature: options.feature } : {})
+      ...(options.feature ? { feature: options.feature } : {}),
+      ...(options.sessionId ? { sessionId: options.sessionId } : {})
     }
   }
 

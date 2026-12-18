@@ -6,6 +6,7 @@ import { buildContextSystemMessage, resolveUILanguageLabel } from "@/shared/prom
 import { trackEvent, type AnalyticsSource } from "@/shared/analytics"
 import { classifyChatError, describeApiError, type ApiErrorDiagnostics, type ChatErrorCode } from "@/shared/errors"
 import { providerTypeOf, providerIdentityOf, type ProviderIdentityProps, type ProviderType } from "@/shared/provider-type"
+import { newChatSessionId } from "@/shared/session-id"
 import { getSettings, getActiveProvider } from "@/shared/storage"
 import type {
   ChatFeature,
@@ -78,6 +79,11 @@ export function useChatState(source: AnalyticsSource = "web", feature?: ChatFeat
     providerType: string
     startedAt: number
   } | null>(null)
+  /**
+   * 本对话的会话 ID（契约 §1.3）：懒生成一次，之后这个实例的每一轮都复用它。
+   * 放在实例里而不是每次请求现生成——换了值上游就拿不到 prompt cache 了。
+   */
+  const sessionIdRef = useRef<string | null>(null)
   const lastUpdateTimeRef = useRef<number>(0)
   const pendingChunkRef = useRef<{ id: string; content: string; reasoning?: string } | null>(null)
   const throttleTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
@@ -223,9 +229,12 @@ export function useChatState(source: AnalyticsSource = "web", feature?: ChatFeat
         let failedDiagnostics: ApiErrorDiagnostics | null = null
         let failedProvider: ProviderIdentityProps = providerIdentity
 
+        sessionIdRef.current ??= newChatSessionId()
+
         await streamChat(apiMessages, {
           signal: abortController.signal,
           ...(feature ? { feature } : {}),
+          sessionId: sessionIdRef.current,
           onEvent: (event) => {
             if (!isCurrentRequest()) {
               return

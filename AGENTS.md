@@ -137,6 +137,9 @@ AI 调用统一走 Vercel AI SDK：`shared/model-provider.ts` 按 provider 的 `
    Popup / Options / background 三处**都不得自己再判断一次**，否则界面声称的引擎与真正发请求的提供商就分成两套。
     计费主体 `X-AIction-Feature`（`selection_chat` / `page_qa`）只能放在**请求头**：body 会与 AI SDK 的
     `providerOptions` 互扰，路径会扭曲 `baseURL` 语义。BYOK 请求不带这个头，也不带扩展的四个身份头。
+    会话 ID `X-AIction-Session-Id` 同理只在官方链路加：由会话实例用 `shared/session-id.ts` 生成**一次**、
+    该对话每轮复用，随消息负载交给 background。**绝不能每次请求现生成**——上游按它复用 prompt cache，
+    换了值等于把缓存关掉（长对话更慢更贵）；服务端在缺头时还有按主体的兜底。
     **官方模型的唯一解析入口是 `resolveEngine()`**（`provider-resolve.ts`）：`resolveActiveProvider()` 只表达
    「官方还是 BYOK」，它给不出「当前档位还能用哪个模型」。M3 初版把白名单解析只喂给界面、请求仍取
    设置里的偏好，后果是降档后每次对话 403 `model_not_allowed`，而设置页显示的是另一个模型。

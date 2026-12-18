@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest"
 
 import { MESSAGE_TYPES } from "@/shared/constants"
-import { requestOpenChatInActiveTab } from "@/shared/messaging"
+import { requestOpenChatInActiveTab, streamChat } from "@/shared/messaging"
 
 describe("requestOpenChatInActiveTab", () => {
   afterEach(() => {
@@ -52,5 +52,62 @@ describe("requestOpenChatInActiveTab", () => {
     })
 
     await expect(requestOpenChatInActiveTab()).rejects.toThrow("NO_ACTIVE_TAB")
+  })
+})
+
+/**
+ * 负载护栏：会话 ID 必须真的随消息交给 background（它才是唯一发请求的地方）。
+ * 少了这一步，服务端只能退回按主体兜底——不失败，但拿不到按对话的 prompt cache。
+ */
+describe("streamChat 的请求负载", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
+
+  function stubStreamPort() {
+    const posted: unknown[] = []
+    const messages: ((event: unknown) => void)[] = []
+    const port = {
+      onMessage: { addListener: (fn: (event: unknown) => void) => messages.push(fn), removeListener: vi.fn() },
+      onDisconnect: { addListener: vi.fn(), removeListener: vi.fn() },
+      postMessage: (message: { type?: string }) => {
+        posted.push(message)
+        if (message.type === MESSAGE_TYPES.CHAT_STREAM_START) {
+          for (const fn of messages) fn({ type: "completed" })
+        }
+      },
+      disconnect: vi.fn()
+    }
+    vi.stubGlobal("chrome", { runtime: { connect: () => port, lastError: undefined } })
+    return posted
+  }
+
+  it("把 feature 与会话 ID 原样放进 payload", async () => {
+    const posted = stubStreamPort()
+    await streamChat([{ id: "m1", role: "user", content: "hi" }], {
+      onEvent: () => undefined,
+      feature: "page_qa",
+      sessionId: "conv-abc-123"
+    })
+
+    expect(posted).toEqual([
+      {
+        type: MESSAGE_TYPES.CHAT_STREAM_START,
+        payload: {
+          messages: [{ id: "m1", role: "user", content: "hi" }],
+          feature: "page_qa",
+          sessionId: "conv-abc-123"
+        }
+      }
+    ])
+  })
+
+  it("没有会话 ID 时不写这个字段（服务端兜底，不要把空串送出去）", async () => {
+    const posted = stubStreamPort()
+    await streamChat([{ id: "m1", role: "user", content: "hi" }], { onEvent: () => undefined })
+
+    const payload = (posted[0] as { payload: Record<string, unknown> }).payload
+    expect(payload).not.toHaveProperty("sessionId")
+    expect(payload).not.toHaveProperty("feature")
   })
 })

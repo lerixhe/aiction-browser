@@ -51,6 +51,27 @@ describe("官方链路的计费主体头（契约 §6.1）", () => {
     expect(streamParams.headers).toBeUndefined()
   })
 
+  it("官方 provider 带上会话 ID（契约 §1.3），BYOK 不带", () => {
+    const officialRequest = prepareChatRequest({
+      provider: official,
+      messages,
+      signal,
+      sessionId: "conv-abc-123"
+    })
+    expect(officialRequest.streamParams.headers).toEqual({
+      "X-AIction-Feature": "selection_chat",
+      "X-AIction-Session-Id": "conv-abc-123"
+    })
+
+    const byokRequest = prepareChatRequest({ provider: byok, messages, signal, sessionId: "conv-abc-123" })
+    expect(byokRequest.streamParams.headers).toBeUndefined()
+  })
+
+  it("没有会话 ID 时官方链路不发这个头（服务端按主体兜底，不因缺头失败）", () => {
+    const { streamParams } = prepareChatRequest({ provider: official, messages, signal })
+    expect(streamParams.headers).not.toHaveProperty("X-AIction-Session-Id")
+  })
+
   it("官方链路带上契约 §1.3 的四个通用头（网关强制校验）", () => {
     const apiHeaders = {
       "X-Ext-Id": "ext-1",

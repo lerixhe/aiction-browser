@@ -63,6 +63,12 @@ export function prepareChatRequest(input: {
    * 但网关同样强制校验这四个头。
    */
   apiHeaders?: Record<string, string>
+  /**
+   * 会话 ID（契约 §1.3，官方链路请求头 `X-AIction-Session-Id`）。
+   * 由调用方按**对话**传入并在整段对话里复用；上游按它复用 prompt cache，
+   * 每请求换新值等于把缓存关掉。BYOK 端点不需要（也不该收到我们的协议头）。
+   */
+  sessionId?: string
 }): PreparedChatRequest {
   const { provider, messages, modelsDevData, signal } = input
   /**
@@ -107,7 +113,8 @@ export function prepareChatRequest(input: {
   if (provider.kind === "official") {
     streamParams.headers = {
       ...(input.apiHeaders ?? {}),
-      "X-AIction-Feature": input.feature ?? "selection_chat"
+      "X-AIction-Feature": input.feature ?? "selection_chat",
+      ...(input.sessionId ? { "X-AIction-Session-Id": input.sessionId } : {})
     }
   }
 

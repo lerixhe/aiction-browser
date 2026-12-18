@@ -279,7 +279,7 @@ function reportOfficialUsed(input: {
 }
 
 async function streamChat(
-  request: { messages: ChatMessage[]; feature?: ChatFeature },
+  request: { messages: ChatMessage[]; feature?: ChatFeature; sessionId?: string },
   signal: AbortSignal,
   source: AnalyticsSource,
   onEvent: (event: ChatStreamEvent) => void
@@ -369,6 +369,7 @@ async function streamChat(
       modelsDevData,
       signal,
       feature: request.feature,
+      ...(request.sessionId ? { sessionId: request.sessionId } : {}),
       ...(apiHeaders ? { apiHeaders } : {})
     }).streamParams
   }
