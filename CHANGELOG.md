@@ -7,6 +7,31 @@
 跨仓库的产品版本对照（api / admin / website / browser）只在维护者本地的私有仓库台账里
 （本仓库是公开仓库，商业与后端内部文档不入库，见 `AGENTS.md` 的「仓库边界」）。语义化版本。
 
+## [0.9.0] - 2026-12-18
+
+GitHub Release 已发，**未提商店审核**（商店仍 `0.6.0`）。与 `aiction-api` v1.5.0 配套：
+上游 Provider API 自 2026-12-23 00:00 UTC 起强制 `CommandCode-Session-Id`，网关按它复用 prompt cache，
+所以一个对话必须全程复用同一个 ID。
+
+### 新增
+
+- **每个对话一个会话 ID**（`src/shared/session-id.ts` 的 `newChatSessionId()`：`crypto.randomUUID()`，
+  非安全上下文回退 `getRandomValues`；长度远低于 256 上限）：`useChatState` 在 `ChatSession` 里用 ref 持有，
+  首次发送时惰性生成，之后每轮复用；正文对话与 PDF 阅读器对话共用同一套。
+- ID 经 `AICTION_CHAT_STREAM_START` 载荷传给后台，`prepareChatRequest` **只在官方 provider** 写
+  `X-AIction-Session-Id` 头（BYOK 端点永远看不到本协议头）。
+- 不传该字段仍然合法：网关按登录主体派生兜底，滚动更新期间旧内容脚本不受影响。
+
+### 变更
+
+- 上游 prompt cache 现在可跨轮命中，长对话的上游额度消耗下降（客户端计费口径不变，仍按上游
+  `usage.prompt_tokens` 结算）。
+
+### 测试
+
+- 新增 `src/shared/__tests__/session-id.test.ts`（格式 / 唯一性）、`chat-stream.test.ts`（请求头接线）、
+  `messaging.test.ts`（载荷形状）；`npm run typecheck` + `npm test` 全绿。
+
 ## [0.8.0] - 2026-12-15
 
 卸载调研（配合 api v1.2.0 的 `/uninstall` 页）。**GitHub Release 已发，仍未提商店审核**（商店里还是 0.6.0）。
