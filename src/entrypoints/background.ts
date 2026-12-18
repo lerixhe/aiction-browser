@@ -45,7 +45,7 @@ import { fetchModelsDev } from "@/shared/models-dev"
 import { fetchOpenRouterModels } from "@/shared/openrouter"
 import { resolveEngine } from "@/shared/provider-resolve"
 import { resolveProvider, type ResolvedProvider } from "@/shared/provider-credentials"
-import { applyQuotaHeaders, getSnapshot, initializeSession, refreshSnapshotFromServer, signIn, signOut } from "@/shared/auth/session"
+import { applyQuotaHeaders, getSnapshot, initializeSession, refreshSnapshotFromServer, signIn, signOut, type SignInEntry } from "@/shared/auth/session"
 import { toAuthError } from "@/shared/auth/errors"
 import { buildApiBaseHeaders } from "@/shared/auth/request"
 import { OFFICIAL_AI_ENABLED, WEB_BASE, WEB_ROUTES } from "@/shared/auth/config"
@@ -651,6 +651,12 @@ export default defineBackground(() => {
       void trackBackgroundEvent("extension_installed", { version })
       // 记下安装时间（age 参数的来源），随后注册卸载调研地址
       void recordInstallTime().finally(() => setupUninstallSurvey())
+      // 首次安装引导页：此刻是新用户唯一愿意读完一句话的时刻，在此之前什么都没打开。
+      // 只有 `install` 才开（`update` 重复弹会变成骚扰），且它只是普通标签页，关掉不影响扩展。
+      void chrome.tabs.create({ url: chrome.runtime.getURL("welcome.html") }).catch(() => {
+        // 开不出来不影响安装结果：静默不可能，至少留一条可排查的鼓点
+        console.warn("[welcome] 打开引导页失败")
+      })
     } else if (details.reason === "update") {
       void setupUninstallSurvey()
       void trackBackgroundEvent("extension_updated", {
@@ -1063,7 +1069,10 @@ export default defineBackground(() => {
     (request: { type?: string; payload?: { entry?: unknown } }, _sender, sendResponse) => {
       if (request?.type !== MESSAGE_TYPES.AUTH_SIGN_IN) return false
 
-      const entry = request.payload?.entry === "popup" ? "popup" : "options"
+      // 白名单收敛：`entry` 会进埋点，未识别的值一律归到 `options`（不丢登录，也不放行自由文本）
+      const rawEntry = request.payload?.entry
+      const entry: SignInEntry =
+        rawEntry === "popup" || rawEntry === "welcome" ? rawEntry : "options"
       void (async () => {
         try {
           const result = await signIn({ entry })
@@ -1151,7 +1160,8 @@ export default defineBackground(() => {
       if (request?.type !== MESSAGE_TYPES.OPEN_OPTIONS) return false
 
       const rawHash = request.payload?.hash
-      const hash = rawHash === "account" ? "account" : undefined
+      // 白名单只有两个落点：账号分区，以及「我用自己的 API Key」（首次安装引导页的次要出口）
+      const hash = rawHash === "account" ? "account" : rawHash === "connection" ? "connection" : undefined
       const rawEntry = request.payload?.entry
       const entry =
         typeof rawEntry === "string" ? OPEN_OPTIONS_ENTRIES.find((item) => item === rawEntry) : undefined

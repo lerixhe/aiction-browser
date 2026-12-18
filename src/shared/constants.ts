@@ -66,7 +66,7 @@ export const MESSAGE_TYPES = {
  * `OPEN_OPTIONS` 允许携带的来源标记（写进 `aiction:optionsEntry`，由 Options 页读完清除）。
  * **必须白名单**：这个值最终会作为埋点属性 `options_opened.entry`，自由文本进埋点是禁止的。
  */
-export const OPEN_OPTIONS_ENTRIES = ["chat", "popup", "quota"] as const
+export const OPEN_OPTIONS_ENTRIES = ["chat", "popup", "quota", "welcome"] as const
 export type OpenOptionsEntry = (typeof OPEN_OPTIONS_ENTRIES)[number]
 
 /**

@@ -86,7 +86,7 @@ AI 调用统一走 Vercel AI SDK：`shared/model-provider.ts` 按 provider 的 `
 |---|---|
 | content script（`entrypoints/content/`） | 选区检测、划词工具栏、悬浮面板；会话为每页内存态 |
 | background（`entrypoints/background.ts`） | **唯一发起 AI 请求的地方**；官方链路的凭据注入（`provider-credentials.ts`）；PDF 右键菜单；models.dev 数据与缓存 |
-| options / popup / pdf-viewer | 设置页、Popup（只做：确认引擎、在当前页面提问、动作开关）、PDF 阅读页 |
+| options / popup / pdf-viewer / welcome | 设置页、Popup（只做：确认引擎、在当前页面提问、动作开关）、PDF 阅读页、首次安装引导页（只在 `onInstalled` 的 `install` 分支打开一次） |
 
 通信方式：
 - **流式**：content 用 `chrome.runtime.connect` 开 `AICTION_STREAM` port，background `streamText()` 逐事件 postMessage。

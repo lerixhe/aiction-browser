@@ -114,14 +114,14 @@
 | `action_triggered_without_provider` | `source` | `background.ts` `streamChat`（`activeService.apiKey` 为空的分支） | **关键流失点**：装了但没配 provider 就触发动作 |
 | `popup_opened` | `source: "popup"` | `popup/Popup.tsx` 挂载 | Popup 使用量（入口取舍依据） |
 | `popup_ask_clicked` | `result`(`opened`/`unsupported`), `source: "popup"` | `popup/Popup.tsx` `handleAsk`（`requestOpenChatInActiveTab()` 成功 / 被 reject 两个分支） | 「在当前页面提问」入口的可用率：`unsupported` 即页面没有可用的 content script（`chrome://`、扩展商店、未刷新的旧标签页），用来判断这条入口的失败面有多大 |
-| `options_opened` | `entry`(`popup`/`direct`), `source: "options"` | `options/OptionsPage.tsx` 挂载（读 `aiction:optionsEntry` 后清除） | Options 到达率；`entry` 区分是否由 Popup 跳转 |
+| `options_opened` | `entry`(`popup`/`direct`/`welcome`), `source: "options"` | `options/OptionsPage.tsx` 挂载（读 `aiction:optionsEntry` 后清除） | Options 到达率；`entry` 区分是否由 Popup 跳转 |
 | `pdf_viewer_opened` | `scheme`(`file`/`http`) | `background.ts` `contextMenus.onClicked`（`open-pdf-with-aiction` 命中且拿到 URL 时） | PDF 场景使用量（决定是否继续投入 PDF 阅读器） |
 
 实现说明：
 - `source` 的取值类型是 `AnalyticsSource`（`"web" | "pdf" | "popup" | "options" | "background"`，定义在 `analytics.ts`）。background 侧通过 `resolvePortSource(port)` 由 port 来源页面推导（PDF 阅读器是扩展页面 → `pdf`，其余 → `web`）。
 - `provider_configured` 不用「保存 provider 时」触发：保存 ≠ 可用（Key 可能无效、模型可能不存在），只有真实请求成功才算配好。
 - `action_triggered_without_provider` 只在 background 上报一次，content 侧的「未配置」提示沿用同一路（不再重复上报，避免双计数）。
-- `options_opened.entry` 的写入方只有两处：Popup 跳转（`popup`）与 `OPEN_OPTIONS` 消息（`chat` / `quota`）；
+- `options_opened.entry` 的写入方只有两处：Popup 跳转（`popup`）与 `OPEN_OPTIONS` 消息（`chat` / `quota` / `welcome`）；
   取值由 `OPEN_OPTIONS_ENTRIES` 白名单约束（自由文本进埋点是禁止的），没有标记时落 `direct`。
 
 ### 2.3 核心使用行为（content script + pdf-viewer，共用同一套事件名）
@@ -262,12 +262,12 @@
 
 | 事件名 | 属性 | 触发位置 | 用途 |
 |--------|------|----------|------|
-| `auth_sign_in_started` | `entry`(`popup`/`options`), `source` | Options 账号分区 / Popup 账号行的登录按钮（发出 `AUTH_SIGN_IN` 前） | 登录意图：有多少人真的点了登录 |
+| `auth_sign_in_started` | `entry`(`popup`/`options`/`welcome`), `source` | Options 账号分区 / Popup 账号行 / 首次安装引导页的登录按钮（发出 `AUTH_SIGN_IN` 前） | 登录意图：有多少人真的点了登录 |
 | `auth_sign_in_completed` | `entry`, `method`(`pkce`), `duration_bucket`(`<2s`/`2-10s`/`>10s`) | `shared/auth/session.ts` `performSignIn`（换 token 成功、会话落库后） | 登录成功率与耗时（授权页那一跳的体感） |
 | `auth_sign_in_failed` | `entry`, `reason`(`window_closed`/`state_mismatch`/`server_error`/`network`/`unavailable`) | 同上，**每个失败/取消分支**（统一经 `fail()` 出口） | 登录漏斗的流失点：关窗 vs 服务端错误 |
 | `auth_signed_out` | `initiated`(`user`/`revoked`) | `signOut()` / `invalidateSession()` | 主动登出 vs 被撤销（refresh 失效） |
 | `quota_banner_shown` | `plan`, `used_ratio_bucket`(`0`/`<50`/`<80`/`<100`/`100`/`unknown`), `surface`(`options`/`popup`/`panel`) | 账号分区、Popup 账号行、面板失败态 CTA 的**首次渲染**（0.7 免费内测 `FREE_BETA_UI = true` 时三处均不再上报） | 额度/登录引导的曝光量（分母是它，分子是点击） |
-| `signin_cta_clicked` | `surface`(`popup-header`/`popup-empty`/`popup-engine-menu`/`popup-ask`), `source`(`popup`) | Popup 的四个登录入口，在发出 `AUTH_SIGN_IN` **之前**（`handleSignInFrom()`） | 哪块文案真的把人推动了：「登录即免费用官方 AI」的 CTA 转化率（分母由 `popup_opened` 提供） |
+| `signin_cta_clicked` | `surface`(`popup-header`/`popup-empty`/`popup-engine-menu`/`popup-ask`/`welcome`), `source`(`popup`，引导页不带) | Popup 的四个登录入口（`handleSignInFrom()`）与首次安装引导页，都在发出 `AUTH_SIGN_IN` **之前** | 哪块文案真的把人推动了：「登录即免费用官方 AI」的 CTA 转化率（Popup 分母是 `popup_opened`，引导页分母是 `extension_installed`） |
 
 口径说明：
 - `auth_sign_in_failed.reason = window_closed` **不是错误**：用户在授权页关窗或点拒绝同样是放弃信号，记一条才能算漏斗；
@@ -581,3 +581,4 @@
 | 2026-12-14 | 免费内测隐藏额度 UI（事件名与属性不变，事件数仍 49） | `FREE_BETA_UI = true` 时账号分区与 Popup 不再渲染套餐 / 额度，`quota_banner_shown` 的三处曝光（options / popup / panel）随之停止上报——分母变成「看不到额度的人」会让曝光→点击的比率失真，不如不上报。其余 48 个事件与全部属性未变；`FREE_BETA_UI = false` 即恢复 |
 | 2026-10-23 | SDK 入口改为 `module.slim.no-external`（事件/属性零变更，纯体积优化） | `module.no-external` 新版 minify 后 369 KB（旧版 205 KB），换 slim 变体后 163 KB → content script 899 → 707 kB（连旧 SDK 都小 42 kB）、总包 4.93 → 4.35 MB。实测（Playwright + 真实 bundle，请求全拦截）：`__loaded` / `bootstrap.distinctID` / `capture` 行为与 no-external 一致，只发一条 `POST /e/`，`properties.distinct_id` = 稳定匿名 ID，**无 `/flags`、无外部 CDN 请求、无 `$exception`**；`pagehide` 时队列正确 flush（事件送达）。副产品：`[Surveys] PostHog Extensions not found.` 这条 console error 消失（slim 里没有 surveys 扩展） |
 | 2026-12-16 | Popup 登录引导重做（+1 → 50 个事件） | 新增 `signin_cta_clicked`（`surface` 四取一）：头部登录按钮改实心主色、未登录空态卡从「添加 API 提供商」改成「免费使用官方 AI + 登录 CTA」、引擎菜单对未登录用户也渲染「官方服务 · 登录后可用」（点击直接拉起登录）、「在当前页面提问」在没有引擎且未登录时不再禁用而是触发登录。均只改 UI 与文案，其余 49 个事件与全部属性未变 |
+| 2026-12-16 | 首次安装引导页（事件名与属性零增删，事件数仍 50） | 新增 `entrypoints/welcome/`（`welcome.html`）：`onInstalled` 的 `install` 分支打开。`auth_sign_in_started.entry` 与 `signin_cta_clicked.surface` 各新增取值 `welcome`，`options_opened.entry` 新增 `welcome`（`OPEN_OPTIONS_ENTRIES` 白名单 +1）；引导页不新增事件——分母用已有的 `extension_installed`。`OPEN_OPTIONS` 的 hash 白名单同时放开 `connection`（引导页的「我用自己的 API Key」落点） |

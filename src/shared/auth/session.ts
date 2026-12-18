@@ -453,7 +453,15 @@ async function exchangeCode(input: { code: string; verifier: string; extId: stri
   }
 }
 
-async function performSignIn(input: { entry: "popup" | "options" }): Promise<SignInResult> {
+/**
+ * 登录入口（埋点属性 `auth_sign_in_started.entry` 的取值）。
+ *
+ * 白名单类型而不是 `string`：这个值会进埋点，自由文本进埋点是被禁止的
+ * （见 docs/ANALYTICS.md §3）。新增一个入口 = 加一个枚举值 + 同步文档。
+ */
+export type SignInEntry = "popup" | "options" | "welcome"
+
+async function performSignIn(input: { entry: SignInEntry }): Promise<SignInResult> {
   const { entry } = input
   const startedAt = Date.now()
 
@@ -548,7 +556,7 @@ async function performSignIn(input: { entry: "popup" | "options" }): Promise<Sig
  * 登录。并发调用**共享同一个流程**（连点两次不会拉起两个授权窗口）。
  * `cancelled` 是正常路径（用户关窗 / 拒绝授权），不是错误。
  */
-export async function signIn(input: { entry: "popup" | "options" }): Promise<SignInResult> {
+export async function signIn(input: { entry: SignInEntry }): Promise<SignInResult> {
   if (inflightSignIn) return inflightSignIn
   inflightSignIn = performSignIn(input).finally(() => {
     inflightSignIn = null
