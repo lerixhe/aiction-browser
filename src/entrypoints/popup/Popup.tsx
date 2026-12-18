@@ -251,6 +251,18 @@ export default function Popup() {
   const quotaLabel =
     quotaPercent === null ? "" : t("options.account.usagePercent", [String(quotaPercent)])
 
+  /**
+   * 「登录后才可用」的口径只在**快照就绪**后才成立。
+   * 快照还在 loading 时按最保守的「已登录」处理（画骨架 / 旧的添加提供商卡片），
+   * 否则已登录用户每开一次 Popup 都会先闪一帧「免费使用官方 AI」的登录引导。
+   */
+  const signedOut = !authLoading && authSnapshot.state !== "signed-in"
+  /**
+   * 没有引擎时按钮不该是死的：未登录的用户点它就是去登录（解锁官方服务的唯一途径），
+   * 已登录却没配提供商才是真的「没东西可用」。
+   */
+  const askNeedsSignIn = !engine && signedOut
+
   useEffect(() => {
     void trackEvent("popup_opened", { source: "popup" })
   }, [])
@@ -399,6 +411,11 @@ export default function Popup() {
    * 不静默失败。
    */
   const handleAsk = async () => {
+    if (!engine) {
+      // 没有引擎时按「去登录」处理：禁用一个唯一的解锁入口等于静默失败
+      if (askNeedsSignIn) handleSignInFrom("popup-ask")
+      return
+    }
     setAskFailed(false)
     try {
       await requestOpenChatInActiveTab()
@@ -460,6 +477,18 @@ export default function Popup() {
     } finally {
       setSigningIn(false)
     }
+  }
+
+  /**
+   * 统一的「被说服去登录」入口：先记一次 CTA 点击，再走真正的登录。
+   *
+   * `surface` 是「用户从哪块界面点的」——它回答的是「哪块文案真的把人推动了」，
+   * 与 `auth_sign_in_started`（只要开始登录就记）是两个问题，所以分成两个事件
+   * （见 docs/ANALYTICS.md §2.9）。
+   */
+  const handleSignInFrom = (surface: string) => {
+    void trackEvent("signin_cta_clicked", { surface, source: "popup" })
+    void handleAccountSignIn()
   }
 
   const openAccountSettings = async () => {
@@ -557,15 +586,21 @@ export default function Popup() {
     borderRadius: 6
   }
 
+  /**
+   * 头部登录按钮：**实心主色**而不是描边文字。
+   *
+   * 「登录 = 免费用官方 AI」是这个产品最该被点的一下，而描边小字在 7 个语言里都读作
+   * 「一个可选的次要设置」。高度仍锁在 22，头部高度不变（Popup 纵向空间是硬约束）。
+   */
   const signInButtonStyle: CSSProperties = {
     height: 22,
     padding: "0 9px",
     display: "inline-flex",
     alignItems: "center",
-    border: `1px solid ${signInError ? theme.state.error : theme.border.default}`,
+    border: `1px solid ${signInError ? theme.state.error : "transparent"}`,
     borderRadius: 6,
-    background: "transparent",
-    color: signInError ? theme.state.error : theme.accent.primary,
+    background: signInError ? "transparent" : theme.accent.primary,
+    color: signInError ? theme.state.error : theme.text.inverse,
     fontSize: 11,
     fontWeight: uiTypography.fontWeight.semibold,
     fontFamily: "inherit",
@@ -760,6 +795,80 @@ export default function Popup() {
     textOverflow: "ellipsis"
   })
 
+  /**
+   * 未登录且没有任何引擎时的卡片（免费官方 AI）。
+   *
+   * 它占据的是**原本就存在**的那块空地（旧版这里写「添加 API 提供商」），
+   * 因此不新增纵向行；只是同一块地里多说了一行 CTA，Popup 总高仍在 600 以内
+   * （此时动作列表之上本来没有引擎卡）。
+   */
+  const freeCardStyle: CSSProperties = {
+    display: "flex",
+    flexDirection: "column",
+    gap: uiSpace[8],
+    padding: `${uiSpace[12]}px ${uiSpace[10]}px`,
+    borderRadius: 10,
+    background: `${theme.accent.primary}0A`,
+    border: `1px solid ${theme.accent.primary}33`,
+    fontFamily: uiTypography.fontFamily
+  }
+
+  const freeCardHeadStyle: CSSProperties = {
+    display: "flex",
+    alignItems: "flex-start",
+    gap: uiSpace[10]
+  }
+
+  const freeCardIconStyle: CSSProperties = {
+    width: 26,
+    height: 26,
+    borderRadius: 8,
+    flexShrink: 0,
+    background: `${theme.accent.primary}1F`,
+    color: theme.accent.primary,
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "center"
+  }
+
+  const freeCardCtaStyle: CSSProperties = {
+    width: "100%",
+    height: 32,
+    borderRadius: 8,
+    border: "none",
+    background: signingIn ? theme.bg.surfaceMuted : theme.accent.primary,
+    color: signingIn ? theme.text.secondary : theme.text.inverse,
+    fontSize: 12.5,
+    fontWeight: uiTypography.fontWeight.semibold,
+    fontFamily: uiTypography.fontFamily,
+    cursor: signingIn ? "default" : "pointer"
+  }
+
+  const freeCardLinkStyle: CSSProperties = {
+    border: "none",
+    background: "transparent",
+    padding: 0,
+    color: theme.text.secondary,
+    fontSize: 11,
+    fontFamily: uiTypography.fontFamily,
+    cursor: "pointer",
+    textAlign: "center"
+  }
+
+  /** 引擎菜单里「官方服务 · 登录后可用」右侧的小胶囊（与选中对钩同一格） */
+  const menuLockedCtaStyle: CSSProperties = {
+    display: "inline-flex",
+    alignItems: "center",
+    height: 18,
+    padding: "0 6px",
+    borderRadius: uiRadius.pill,
+    background: `${theme.accent.primary}1F`,
+    color: theme.accent.primary,
+    fontSize: 10,
+    fontWeight: uiTypography.fontWeight.semibold,
+    whiteSpace: "nowrap"
+  }
+
   const emptyCardStyle: CSSProperties = {
     width: "100%",
     display: "flex",
@@ -800,19 +909,34 @@ export default function Popup() {
     marginTop: 2
   }
 
-  const askDisabled = !engine
+  const askDisabled = !engine && !askNeedsSignIn
+  /**
+   * 主动作按钮。
+   *
+   * 未登录且没有引擎时它退成**次要样式**：此时上面那张「免费使用官方 AI」卡的 CTA
+   * 才是该点的那一下，两个紧挨着的实心主色按钮会把视觉层级拉成平的（点哪个都行 = 哪个都不突出）。
+   * 但仍可点：它同样拉起登录（见 handleAsk），不是死按钮。
+   */
   const askButtonStyle: CSSProperties = {
     width: "100%",
     height: 36,
     marginTop: uiSpace[10],
     borderRadius: 10,
-    border: "none",
-    background: askDisabled
-      ? theme.bg.surfaceMuted
-      : hovered === "ask"
-        ? theme.accent.primaryHover
-        : theme.accent.primary,
-    color: askDisabled ? theme.text.secondary : theme.text.inverse,
+    border: askNeedsSignIn ? `1px solid ${theme.border.default}` : "none",
+    background: askNeedsSignIn
+      ? hovered === "ask"
+        ? theme.bg.surfaceMuted
+        : theme.bg.surface
+      : askDisabled
+        ? theme.bg.surfaceMuted
+        : hovered === "ask"
+          ? theme.accent.primaryHover
+          : theme.accent.primary,
+    color: askNeedsSignIn
+      ? theme.text.primary
+      : askDisabled
+        ? theme.text.secondary
+        : theme.text.inverse,
     fontSize: 12.5,
     fontWeight: uiTypography.fontWeight.semibold,
     fontFamily: uiTypography.fontFamily,
@@ -1173,7 +1297,7 @@ export default function Popup() {
           ) : (
             <button
               type="button"
-              onClick={() => void handleAccountSignIn()}
+              onClick={() => handleSignInFrom("popup-header")}
               disabled={signingIn}
               title={signInError ? t("options.account.signInFailed") : t("options.account.statusGuest")}
               style={signInButtonStyle}>
@@ -1243,16 +1367,29 @@ export default function Popup() {
               listbox 只允许选项，键盘导航会读出一堆不合法的组合 */}
           {providerMenuOpen ? (
             <div role="menu" className="aiction-popup-scroll" style={menuStyle}>
-              {officialAvailable && authSnapshot.state === "signed-in" ? (
+              {/*
+                官方服务**对未登录用户也渲染**（右侧标「登录后可用」）。
+
+                以前它只在已登录时出现，结果是：用户想弄清楚「我能用什么引擎」而点开菜单，
+                只看到「添加 API 提供商」——等于免费选项不存在，只看得见让人去搞 Key 的那一项。
+                未登录时点击它不是静默回弹，而是直接拉起登录（与 Options 的 SegmentedControl 同口径）。
+              */}
+              {officialAvailable ? (
                 <button
                   type="button"
-                  role="menuitemradio"
-                  aria-checked={engine.kind === "official"}
-                  onClick={() => void handleSelectOfficial()}
-                  style={menuItemStyle(engine.kind === "official")}>
+                  role={signedOut ? "menuitem" : "menuitemradio"}
+                  aria-checked={signedOut ? undefined : engine.kind === "official"}
+                  onClick={() => {
+                    if (signedOut) {
+                      handleSignInFrom("popup-engine-menu")
+                      return
+                    }
+                    void handleSelectOfficial()
+                  }}
+                  style={menuItemStyle(!signedOut && engine.kind === "official")}>
                   <BrandIcon size={26} />
                   <span style={{ minWidth: 0 }}>
-                    <span style={{ ...menuItemNameStyle(engine.kind === "official"), display: "block" }}>
+                    <span style={{ ...menuItemNameStyle(!signedOut && engine.kind === "official"), display: "block" }}>
                       {t("options.account.engineOfficial")}
                     </span>
                     <span
@@ -1265,13 +1402,17 @@ export default function Popup() {
                         overflow: "hidden",
                         textOverflow: "ellipsis"
                       }}>
-                      {engine.kind === "official"
-                        ? engine.model
-                        : settings?.officialModel?.trim() || DEFAULT_OFFICIAL_MODEL}
+                      {signedOut
+                        ? t("options.account.engineOfficialLocked")
+                        : engine.kind === "official"
+                          ? engine.model
+                          : settings?.officialModel?.trim() || DEFAULT_OFFICIAL_MODEL}
                     </span>
                   </span>
                   <span style={{ color: theme.accent.primary, display: "flex", justifyContent: "center" }}>
-                    {engine.kind === "official" ? (
+                    {signedOut ? (
+                      <span style={menuLockedCtaStyle}>{t("options.account.signIn")}</span>
+                    ) : engine.kind === "official" ? (
                       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true">
                         <path
                           d="m5 12l5 5L20 7"
@@ -1324,8 +1465,35 @@ export default function Popup() {
             </div>
           ) : null}
         </div>
+      ) : signedOut ? (
+        /*
+         * 未登录 + 没有任何引擎：这里以前写的是「添加 API 提供商 / 配置后即可在页面上划词使用」，
+         * 把用户直接推向自己去申请 Key —— 而真正该做的是点一下登录，官方服务免费且无需 Key。
+         * Popup 是新用户看到的第一个界面，这块空地必须说对的话。
+         */
+        <div style={freeCardStyle}>
+          <div style={freeCardHeadStyle}>
+            <span style={freeCardIconStyle}>
+              <SparklesIcon color="currentColor" size={14} />
+            </span>
+            <span style={{ minWidth: 0 }}>
+              <span style={emptyTitleStyle}>{t("popup.freeTitle")}</span>
+              <span style={emptyDescStyle}>{t("popup.freeDesc")}</span>
+            </span>
+          </div>
+          <button
+            type="button"
+            onClick={() => handleSignInFrom("popup-empty")}
+            disabled={signingIn}
+            style={freeCardCtaStyle}>
+            {signingIn ? t("options.account.signingIn") : t("popup.freeSignIn")}
+          </button>
+          <button type="button" onClick={() => void openOptionsPage()} style={freeCardLinkStyle}>
+            {t("popup.freeUseOwnKey")}
+          </button>
+        </div>
       ) : (
-        <button type="button" onClick={openOptionsPage} style={emptyCardStyle}>
+        <button type="button" onClick={() => void openOptionsPage()} style={emptyCardStyle}>
           <span style={emptyPlusStyle}>
             <PlusIcon color="currentColor" />
           </span>
@@ -1336,7 +1504,7 @@ export default function Popup() {
         </button>
       )}
 
-      {/* 主动作：在当前页面提问（无 provider 时禁用 —— 点开也只会失败） */}
+      {/* 主动作：在当前页面提问。没有引擎时它不是死的：未登录会在点击后拉起登录（见 handleAsk） */}
       <button
         type="button"
         onClick={() => void handleAsk()}
