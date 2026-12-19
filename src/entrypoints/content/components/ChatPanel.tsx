@@ -87,9 +87,78 @@ function isKeyboardFocus(event: { currentTarget: Element }): boolean {
   return event.currentTarget.matches(":focus-visible")
 }
 
+interface HeaderButtonTooltipProps {
+  label: string
+  children: React.ReactNode
+  placement?: "bottom" | "top"
+}
+
 /**
- * 头部控件统一样式族：icon-only 呈正圆、带文案呈胶囊，几何与交互完全一致。
- * 形态切换 / 钉住 / 关闭三个按钮共用，避免各自手写样式而逐渐走形。
+ * 现代轻量工具提示气泡（方案 B）：
+ * 鼠标悬停在图标按钮上时，浮现出半透明毛玻璃黑色小胶囊气泡，带微妙入场淡入动效。
+ */
+function ActionTooltip({ label, children, placement = "bottom" }: HeaderButtonTooltipProps) {
+  const [visible, setVisible] = useState(false)
+  const timerRef = useRef<number | null>(null)
+
+  const handleMouseEnter = () => {
+    timerRef.current = window.setTimeout(() => {
+      setVisible(true)
+    }, 150)
+  }
+
+  const handleMouseLeave = () => {
+    if (timerRef.current != null) {
+      window.clearTimeout(timerRef.current)
+      timerRef.current = null
+    }
+    setVisible(false)
+  }
+
+  useEffect(() => {
+    return () => {
+      if (timerRef.current != null) window.clearTimeout(timerRef.current)
+    }
+  }, [])
+
+  return (
+    <div
+      onMouseEnter={handleMouseEnter}
+      onMouseLeave={handleMouseLeave}
+      style={{ position: "relative", display: "inline-flex", alignItems: "center", justifyContent: "center" }}>
+      {children}
+      {visible ? (
+        <div
+          role="tooltip"
+          style={{
+            position: "absolute",
+            left: "50%",
+            ...(placement === "bottom" ? { top: "calc(100% + 6px)" } : { bottom: "calc(100% + 6px)" }),
+            transform: "translateX(-50%)",
+            background: "rgba(15, 23, 42, 0.88)",
+            backdropFilter: "blur(12px)",
+            WebkitBackdropFilter: "blur(12px)",
+            color: "#fff",
+            fontSize: 11,
+            fontWeight: 500,
+            lineHeight: 1,
+            padding: "5px 8px",
+            borderRadius: uiRadius.md,
+            whiteSpace: "nowrap",
+            pointerEvents: "none",
+            boxShadow: "0 4px 14px rgba(0, 0, 0, 0.2), 0 0 0 1px rgba(255, 255, 255, 0.12)",
+            zIndex: 10,
+            animation: "tooltip-fade 140ms ease-out forwards"
+          }}>
+          {label}
+        </div>
+      ) : null}
+    </div>
+  )
+}
+
+/**
+ * 头部控件统一样式族：icon-only 呈正圆，几何与交互完全一致。
  *
  * 状态只有两档，三个按钮同一套语言（不设「常亮」的按钮，谁开启谁点亮）：
  * - 默认（未开启）：surface 底 + hairline 描边 + 次级文字，hover 落一档 surfaceMuted；
@@ -100,12 +169,10 @@ function isKeyboardFocus(event: { currentTarget: Element }): boolean {
 function headerControlStyle(
   theme: ReturnType<typeof useUiTheme>,
   {
-    withLabel = false,
     hovered = false,
     focused = false,
     active = false
   }: {
-    withLabel?: boolean
     hovered?: boolean
     focused?: boolean
     active?: boolean
@@ -116,11 +183,10 @@ function headerControlStyle(
     display: "flex",
     alignItems: "center",
     justifyContent: "center",
-    gap: uiSpace[4],
     boxSizing: "border-box",
+    width: size,
     height: size,
-    minWidth: size,
-    padding: withLabel ? `0 ${uiSpace[8]}px` : 0,
+    padding: 0,
     borderRadius: uiRadius.pill,
     border: `1px solid ${active ? `${theme.accent.primary}33` : "transparent"}`,
     background: active
@@ -133,12 +199,9 @@ function headerControlStyle(
     color: active ? theme.accent.primary : hovered ? theme.text.primary : theme.text.secondary,
     cursor: "pointer",
     flexShrink: 0,
-    fontFamily: uiTypography.fontFamily,
-    fontSize: uiTypography.fontSize.xs,
-    fontWeight: active ? uiTypography.fontWeight.semibold : uiTypography.fontWeight.medium,
     lineHeight: 1,
-    whiteSpace: "nowrap",
     boxShadow: focused ? createFocusRing(theme.accent.primary) : "none",
+    transform: hovered ? "scale(1.04)" : "scale(1)",
     transition: `all ${uiMotion.durationFast} ${uiMotion.easingStandard}`
   }
 }
@@ -749,24 +812,22 @@ const MessageBubble = memo(function MessageBubble({
       : theme.text.secondary
   const speakColor =
     hovered || focusedAction === "speak" ? theme.text.primary : theme.text.secondary
-  /** 操作条按钮共用样式：两态（卡片 / 聊天）只改外栏内边距，按钮形态保持一致 */
+  /** 操作条按钮共用样式：两态（卡片 / 聊天）只改外栏内边距，纯 Icon 按钮保持一致圆润小方块 */
   const actionButtonStyle = (color: string, focused: boolean): React.CSSProperties => ({
     display: "flex",
     alignItems: "center",
-    gap: uiSpace[4],
-    height: 20,
-    padding: `0 ${uiSpace[6]}px`,
+    justifyContent: "center",
+    width: 22,
+    height: 22,
+    padding: 0,
     borderRadius: uiRadius.sm,
     border: "none",
     background: hovered ? theme.bg.surfaceMuted : "transparent",
     color,
-    fontFamily: uiTypography.fontFamily,
-    fontSize: uiTypography.fontSize.xs,
-    lineHeight: 1,
     cursor: "pointer",
     opacity: hovered || focused ? 1 : 0.7,
     boxShadow: focused ? createFocusRing(theme.accent.primary) : "none",
-    transition: `opacity ${uiMotion.durationFast} ${uiMotion.easingStandard}, color ${uiMotion.durationFast} ${uiMotion.easingStandard}, background ${uiMotion.durationFast} ${uiMotion.easingStandard}`
+    transition: `all ${uiMotion.durationFast} ${uiMotion.easingStandard}`
   })
 
   return (
@@ -832,50 +893,48 @@ const MessageBubble = memo(function MessageBubble({
         </div>
       ) : null}
       {showActions ? (
-        /* 操作行：常驻在内容块底部右侧，低对比静默、hover 抬亮。 */
+        /* 操作行：常驻在内容块底部右侧，低对比静默、hover 抬亮。纯 Icon + Tooltip 提示 */
         <div
           style={{
             display: "flex",
             justifyContent: "flex-end",
             alignItems: "center",
-            gap: uiSpace[2],
+            gap: uiSpace[4],
             padding: isCard
               ? `${uiSpace[4]}px 0 0`
-              : `0 ${uiSpace[10]}px ${uiSpace[8]}px`
+              : `0 ${uiSpace[8]}px ${uiSpace[6]}px`
           }}>
           {onSpeak ? (
+            <ActionTooltip label={t("chat.speakMessage")} placement="top">
+              <button
+                type="button"
+                onClick={handleSpeak}
+                onFocus={(event) => setFocusedAction(isKeyboardFocus(event) ? "speak" : null)}
+                onBlur={() => setFocusedAction(null)}
+                aria-label={t("chat.speakMessage")}
+                style={actionButtonStyle(speakColor, focusedAction === "speak")}>
+                <SpeakIcon size={12} color={speakColor} />
+              </button>
+            </ActionTooltip>
+          ) : null}
+          <ActionTooltip label={copied ? t("chat.copied") : t("chat.copyMessage")} placement="top">
             <button
               type="button"
-              onClick={handleSpeak}
-              onFocus={(event) => setFocusedAction(isKeyboardFocus(event) ? "speak" : null)}
+              onClick={handleCopy}
+              onFocus={(event) => setFocusedAction(isKeyboardFocus(event) ? "copy" : null)}
               onBlur={() => setFocusedAction(null)}
-              aria-label={t("chat.speakMessage")}
-              title={t("chat.speakMessage")}
-              style={actionButtonStyle(speakColor, focusedAction === "speak")}>
-              <SpeakIcon size={11} color={speakColor} />
-              {t("chat.speakShort")}
+              aria-label={t("chat.copyMessage")}
+              style={{
+                ...actionButtonStyle(copyColor, focusedAction === "copy"),
+                opacity: copied || hovered || focusedAction === "copy" ? 1 : 0.7
+              }}>
+              {copied ? (
+                <CheckIcon size={12} color={copyColor} />
+              ) : (
+                <CopyIcon size={12} color={copyColor} />
+              )}
             </button>
-          ) : null}
-          <button
-            type="button"
-            onClick={handleCopy}
-            onFocus={(event) => setFocusedAction(isKeyboardFocus(event) ? "copy" : null)}
-            onBlur={() => setFocusedAction(null)}
-            aria-label={t("chat.copyMessage")}
-            title={t("chat.copyMessage")}
-            style={{
-              ...actionButtonStyle(copyColor, focusedAction === "copy"),
-              // 往回缩半个内边距：按钮内的文字与上方正文的右边线对齐
-              marginRight: -uiSpace[6],
-              opacity: copied || hovered || focusedAction === "copy" ? 1 : 0.7
-            }}>
-            {copied ? (
-              <CheckIcon size={11} color={copyColor} />
-            ) : (
-              <CopyIcon size={11} color={copyColor} />
-            )}
-            {copied ? t("chat.copied") : t("chat.copyShort")}
-          </button>
+          </ActionTooltip>
         </div>
       ) : null}
     </div>
@@ -1353,6 +1412,16 @@ export default function ChatPanel({
             transform: translate3d(0, 0, 0);
           }
         }
+        @keyframes tooltip-fade {
+          from {
+            opacity: 0;
+            transform: translate3d(-50%, 3px, 0) scale(0.96);
+          }
+          to {
+            opacity: 1;
+            transform: translate3d(-50%, 0, 0) scale(1);
+          }
+        }
         @keyframes floating-enter {
           from {
             opacity: 0;
@@ -1516,54 +1585,47 @@ export default function ChatPanel({
 
         <div style={{ flex: 1, alignSelf: "stretch" }} />
 
-        {/* 形态切换：两态同族（图标 + 文案的胶囊），仅图标与文案随态切换；
+        {/* 形态切换：卡片态显示「展开追问」、聊天态显示「收起面板」。
             聊天态即「已开启」，与钉住点亮同一套表达 */}
-        <button
-          onClick={handleToggleMode}
-          onMouseEnter={() => setHovered("mode")}
-          onMouseLeave={() => setHovered(null)}
-          onFocus={(event) => setFocused(isKeyboardFocus(event) ? "mode" : null)}
-          onBlur={() => setFocused(null)}
-          aria-expanded={mode === "chat"}
-          aria-label={mode === "card" ? t("chat.expandChat") : t("chat.collapsePanel")}
-          title={mode === "card" ? t("chat.expandChat") : t("chat.collapsePanel")}
-          style={headerControlStyle(theme, {
-            withLabel: true,
-            hovered: hovered === "mode",
-            focused: focused === "mode",
-            active: mode === "chat"
-          })}>
-          {mode === "card" ? (
-            <>
+        <ActionTooltip label={mode === "card" ? t("chat.expandChat") : t("chat.collapsePanel")} placement="bottom">
+          <button
+            onClick={handleToggleMode}
+            onMouseEnter={() => setHovered("mode")}
+            onMouseLeave={() => setHovered(null)}
+            onFocus={(event) => setFocused(isKeyboardFocus(event) ? "mode" : null)}
+            onBlur={() => setFocused(null)}
+            aria-expanded={mode === "chat"}
+            aria-label={mode === "card" ? t("chat.expandChat") : t("chat.collapsePanel")}
+            style={headerControlStyle(theme, {
+              hovered: hovered === "mode",
+              focused: focused === "mode",
+              active: mode === "chat"
+            })}>
+            {mode === "card" ? (
               <ExpandChatIcon size={13} color="currentColor" />
-              {t("chat.expandChat")}
-            </>
-          ) : (
-            <>
+            ) : (
               <CollapseIcon size={13} color="currentColor" />
-              {t("chat.collapseShort")}
-            </>
-          )}
-        </button>
+            )}
+          </button>
+        </ActionTooltip>
 
-        <button
-          onClick={() => onPinChange(!pinned)}
-          onMouseEnter={() => setHovered("pin")}
-          onMouseLeave={() => setHovered(null)}
-          onFocus={(event) => setFocused(isKeyboardFocus(event) ? "pin" : null)}
-          onBlur={() => setFocused(null)}
-          aria-pressed={pinned}
-          aria-label={pinned ? t("chat.unpinPanel") : t("chat.pinPanel")}
-          title={pinned ? t("chat.unpinPanel") : t("chat.pinPanel")}
-          style={headerControlStyle(theme, {
-            withLabel: true,
-            hovered: hovered === "pin",
-            focused: focused === "pin",
-            active: pinned
-          })}>
-          <PinIcon size={13} color="currentColor" pinned={pinned} />
-          {t("chat.pinShort")}
-        </button>
+        <ActionTooltip label={pinned ? t("chat.unpinPanel") : t("chat.pinPanel")} placement="bottom">
+          <button
+            onClick={() => onPinChange(!pinned)}
+            onMouseEnter={() => setHovered("pin")}
+            onMouseLeave={() => setHovered(null)}
+            onFocus={(event) => setFocused(isKeyboardFocus(event) ? "pin" : null)}
+            onBlur={() => setFocused(null)}
+            aria-pressed={pinned}
+            aria-label={pinned ? t("chat.unpinPanel") : t("chat.pinPanel")}
+            style={headerControlStyle(theme, {
+              hovered: hovered === "pin",
+              focused: focused === "pin",
+              active: pinned
+            })}>
+            <PinIcon size={13} color="currentColor" pinned={pinned} />
+          </button>
+        </ActionTooltip>
 
         {/* 分隔线：把破坏性的「关闭」与常态操作分开，避免误点 */}
         <span
@@ -1577,20 +1639,21 @@ export default function ChatPanel({
           }}
         />
 
-        <button
-          onClick={onClose}
-          onMouseEnter={() => setHovered("close")}
-          onMouseLeave={() => setHovered(null)}
-          onFocus={(event) => setFocused(isKeyboardFocus(event) ? "close" : null)}
-          onBlur={() => setFocused(null)}
-          aria-label={t("chat.closePanel")}
-          title={t("chat.closePanel")}
-          style={headerControlStyle(theme, {
-            hovered: hovered === "close",
-            focused: focused === "close"
-          })}>
-          <CloseIcon size={13} color={theme.text.secondary} />
-        </button>
+        <ActionTooltip label={t("chat.closePanel")} placement="bottom">
+          <button
+            onClick={onClose}
+            onMouseEnter={() => setHovered("close")}
+            onMouseLeave={() => setHovered(null)}
+            onFocus={(event) => setFocused(isKeyboardFocus(event) ? "close" : null)}
+            onBlur={() => setFocused(null)}
+            aria-label={t("chat.closePanel")}
+            style={headerControlStyle(theme, {
+              hovered: hovered === "close",
+              focused: focused === "close"
+            })}>
+            <CloseIcon size={13} color={theme.text.secondary} />
+          </button>
+        </ActionTooltip>
       </div>
 
       {/* Messages area */}
