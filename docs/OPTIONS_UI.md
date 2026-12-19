@@ -7,7 +7,7 @@
 
 | 项目 | 值 |
 |------|-----|
-| 最后更新 | 2026-12-18（对照 `package.json` version `1.0.1`（未发版，商店仍 0.6.0）；免费内测隐藏层见文首说明） |
+| 最后更新 | 2026-12-18（对照 `package.json` version `1.1.0`（未发版，商店仍 0.6.0）；免费内测隐藏层见文首说明） |
 | 适用范围 | `src/entrypoints/options/`（设置页）；`popup` 与内容脚本**不适用**（见 §8） |
 | 设计状态 | **已实现**（原型见 `docs/images/options-ui/`；实施偏差见 §9） |
 | 相关代码 | `OptionsPage.tsx`、`ui/`（组件层）、`hooks/draft.ts`（草稿钩子）、`AppearanceSection.tsx`、`QuickActionsCard.tsx`、`CustomActionsCard.tsx`、`SystemPromptSection.tsx`、`BackupSection.tsx`、`AboutSection.tsx`、`Provider{List,Editor,SelectModal}.tsx`、`ModelPicker.tsx`、`ModelParamsEditor.tsx`、`ConfirmDialog.tsx`、`useProviderManager.ts`、`src/shared/ui/{tokens,styles,theme}.ts` |
