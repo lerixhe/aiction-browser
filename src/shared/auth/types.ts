@@ -109,6 +109,8 @@ export interface Entitlements {
   quota: Quota
   features: {
     models: string[]
+    /** `/v1/me` 下发的 `/v1/models` 结果指纹；缺省 = 老服务端，不做版本作废 */
+    modelsVersion?: string
     maxOutputTokens: number
     concurrency: number
     contextChars: number

@@ -27,6 +27,8 @@ const FAILURE_BACKOFF_MS = 60_000
 let cache: { value: OfficialModel[]; at: number } | null = null
 let inflight: Promise<OfficialModel[] | null> | null = null
 let retryAfter = 0
+/** `/v1/me` 下发的白名单指纹（见 applyOfficialModelsVersion） */
+let observedVersion: string | null = null
 
 function isFresh(at: number): boolean {
   return Date.now() - at < OFFICIAL_MODELS_TTL_MS
@@ -39,14 +41,18 @@ function isFresh(at: number): boolean {
  * 这样「存档结构变了 / 被人改坏了」与「服务端返回了奇怪的东西」走同一条校验路径，
  * 不需要维护两套反序列化。
  */
-async function readStoredModels(): Promise<{ value: OfficialModel[]; at: number } | null> {
+async function readStoredModels(): Promise<{ value: OfficialModel[]; at: number; version?: string } | null> {
   if (typeof chrome === "undefined" || !chrome.storage?.local) return null
   try {
     const stored = await chrome.storage.local.get(AUTH_STORAGE_KEYS.officialModels)
-    const raw = stored?.[AUTH_STORAGE_KEYS.officialModels] as { at?: unknown; data?: unknown } | undefined
+    const raw = stored?.[AUTH_STORAGE_KEYS.officialModels] as
+      | { at?: unknown; data?: unknown; version?: unknown }
+      | undefined
     if (!raw || typeof raw.at !== "number" || !Array.isArray(raw.data)) return null
     const parsed = parseOfficialModels({ data: raw.data })
-    return parsed ? { value: parsed, at: raw.at } : null
+    if (!parsed) return null
+    const version = typeof raw.version === "string" && raw.version ? raw.version : undefined
+    return { value: parsed, at: raw.at, ...(version ? { version } : {}) }
   } catch {
     // 读失败就当没有：一次 storage 异常不该让官方对话用不了
     return null
@@ -56,10 +62,44 @@ async function readStoredModels(): Promise<{ value: OfficialModel[]; at: number 
 async function writeStoredModels(data: unknown, at: number): Promise<void> {
   if (typeof chrome === "undefined" || !chrome.storage?.local) return
   try {
-    await chrome.storage.local.set({ [AUTH_STORAGE_KEYS.officialModels]: { at, data } })
+    await chrome.storage.local.set({
+      [AUTH_STORAGE_KEYS.officialModels]: {
+        at,
+        data,
+        ...(observedVersion ? { version: observedVersion } : {})
+      }
+    })
   } catch {
     // 写不进去只损失「下次冷启动快一点」，不影响功能
   }
+}
+
+async function clearStoredModels(): Promise<void> {
+  if (typeof chrome === "undefined" || !chrome.storage?.local) return
+  try {
+    await chrome.storage.local.remove(AUTH_STORAGE_KEYS.officialModels)
+  } catch {
+    // 清不掉时还有内存缓存与 TTL 兜底
+  }
+}
+
+/**
+ * 用 `/v1/me` 的 `features.models_version` 校验落盘的白名单缓存。
+ *
+ * 版本是 `GET /v1/models` 对该调用方结果的指纹，因此运营改 `plans.models` /
+ * `models.min_plan` 后，下一次 `/v1/me` 就会带来新版本并立即作废旧缓存，
+ * 不用等满 24h；而版本没变的冷启动仍然零网络读取。
+ */
+export async function applyOfficialModelsVersion(version: string | undefined): Promise<void> {
+  if (!version) return
+  if (observedVersion === version) return
+  const stored = await readStoredModels()
+  observedVersion = version
+  if (stored?.version === version) return
+  // 版本变了，或者兼容旧缓存（没有记录版本）：两边都清掉，下次读时重新拉取
+  cache = null
+  retryAfter = 0
+  await clearStoredModels()
 }
 
 async function fetchOfficialModels(): Promise<OfficialModel[] | null> {
@@ -91,7 +131,9 @@ export async function getOfficialModels(options: { force?: boolean } = {}): Prom
   if (!options.force && !cache) {
     const stored = await readStoredModels()
     if (stored) {
-      cache = stored
+      cache = { value: stored.value, at: stored.at }
+      // 保住落盘里上次的版本，避免刷新后写入时把 version 抹掉
+      if (!observedVersion && stored.version) observedVersion = stored.version
       if (isFresh(stored.at)) return stored.value
       // 过期：先用旧值顶上，后台刷新（不 await）
       void fetchOfficialModels()
@@ -110,4 +152,5 @@ export async function getOfficialModels(options: { force?: boolean } = {}): Prom
 export function clearOfficialModelsCache(): void {
   cache = null
   retryAfter = 0
+  observedVersion = null
 }

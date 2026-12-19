@@ -17,7 +17,7 @@ import {
 } from "@/shared/auth/billing"
 import { CHECKOUT_REUSE_WINDOW_MS, OFFICIAL_MODELS_TTL_MS } from "@/shared/auth/config"
 import { clearMetaCache, compareVersions, getServerMeta, isClientOutdated, parseMeta } from "@/shared/auth/meta"
-import { clearOfficialModelsCache, getOfficialModels } from "@/shared/auth/models"
+import { applyOfficialModelsVersion, clearOfficialModelsCache, getOfficialModels } from "@/shared/auth/models"
 import { modelsForPlan, parseOfficialModels, resolveOfficialModel } from "@/shared/auth/official-model"
 import { configureAuthRequest, resetAuthRequest } from "@/shared/auth/request"
 import { clearUsageCache, getUsageSeries, parseUsageSeries, peakTokens } from "@/shared/auth/usage"
@@ -330,6 +330,44 @@ describe("失败不写缓存", () => {
     // 后台刷新已经发出（不是 await 出来的，所以这里只断言「发了」）
     await new Promise((resolve) => setTimeout(resolve, 0))
     expect(calls).toHaveLength(2)
+  })
+
+  it("/v1/me 的 models_version 变化 → 作废落盘缓存并重新拉 /v1/models", async () => {
+    const calls = installFetchStub([
+      () => jsonResponse(200, modelsPayload),
+      () => jsonResponse(200, modelsPayload)
+    ])
+
+    await applyOfficialModelsVersion("v1")
+    await getOfficialModels()
+    expect(calls).toHaveLength(1)
+    expect(storage.local.get(AUTH_STORAGE_KEYS.officialModels)).toMatchObject({ version: "v1" })
+
+    // 同一版本且 SW 重启（内存清空）→ 直接读落盘，不重新请求
+    clearOfficialModelsCache()
+    await applyOfficialModelsVersion("v1")
+    await getOfficialModels()
+    expect(calls).toHaveLength(1)
+
+    // 版本变化（运营改了套餐 / 模型）→ 清内存与落盘，下一次读重新拉
+    await applyOfficialModelsVersion("v2")
+    expect(storage.local.has(AUTH_STORAGE_KEYS.officialModels)).toBe(false)
+    await getOfficialModels()
+    expect(calls).toHaveLength(2)
+    expect(storage.local.get(AUTH_STORAGE_KEYS.officialModels)).toMatchObject({ version: "v2" })
+  })
+
+  it("旧版落盘缓存没有 version：拿到 models_version 后作废一次", async () => {
+    const calls = installFetchStub([() => jsonResponse(200, modelsPayload)])
+    storage.local.set(AUTH_STORAGE_KEYS.officialModels, {
+      at: Date.now(),
+      data: modelsPayload.data
+    })
+
+    await applyOfficialModelsVersion("v1")
+    expect(storage.local.has(AUTH_STORAGE_KEYS.officialModels)).toBe(false)
+    await getOfficialModels()
+    expect(calls).toHaveLength(1)
   })
 
   it("/v1/me/usage 失败 → null 且不缓存", async () => {

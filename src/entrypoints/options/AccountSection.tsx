@@ -354,6 +354,7 @@ export function AccountSection({ settings, saveSettingsNow, onOpenProviders }: A
       <OfficialModelRow
         value={settings.officialModel}
         plan={snapshot.plan}
+        version={entitlements?.features.modelsVersion}
         onSelect={(model) => {
           saveSettingsNow((current) => ({ ...current, officialModel: model }))
           void trackEvent("model_selected", {
@@ -431,6 +432,8 @@ interface OfficialModelRowProps {
   /** 用户已选的模型（可能为空 = 跟随服务端默认） */
   value?: string
   plan: PlanId
+  /** `/v1/me` 的 features.models_version：变化时后台已作废旧缓存，这里重拉一次 */
+  version?: string
   onSelect: (model: string) => void
 }
 
@@ -442,7 +445,7 @@ interface OfficialModelRowProps {
  * - 当前值不在列表里（降档后原模型不可用）时显示 **background 解析出的实际生效模型**，
  *   而不是把下拉停在空选项上——用户看到的必须是真正在发请求的那个模型。
  */
-function OfficialModelRow({ value, plan, onSelect }: OfficialModelRowProps) {
+function OfficialModelRow({ value, plan, version, onSelect }: OfficialModelRowProps) {
   const { t } = useI18n()
   const [models, setModels] = useState<OfficialModel[] | null>(null)
   const [resolved, setResolved] = useState("")
@@ -476,7 +479,7 @@ function OfficialModelRow({ value, plan, onSelect }: OfficialModelRowProps) {
     return () => {
       alive = false
     }
-  }, [plan, attempt])
+  }, [plan, version, attempt])
 
   const options = (models ?? []).map((model) => ({ value: model.id, label: model.name }))
   const known = value && options.some((option) => option.value === value)

@@ -11,6 +11,7 @@
  */
 import { ENTITLEMENTS_TTL_MS } from "@/shared/auth/config"
 import { apiJson } from "@/shared/auth/request"
+import { applyOfficialModelsVersion } from "@/shared/auth/models"
 import type { AuthSnapshot, Entitlements, PlanId, Subscription } from "@/shared/auth/types"
 import { isPlanId } from "@/shared/auth/types"
 
@@ -88,6 +89,7 @@ export function parseEntitlements(raw: unknown): Entitlements | null {
       models: Array.isArray(featuresRaw.models)
         ? featuresRaw.models.filter((model): model is string => typeof model === "string")
         : [],
+      ...(str(featuresRaw.models_version) ? { modelsVersion: str(featuresRaw.models_version)! } : {}),
       maxOutputTokens: num(featuresRaw.max_output_tokens) ?? 0,
       concurrency: num(featuresRaw.concurrency) ?? 0,
       contextChars: num(featuresRaw.context_chars) ?? 0
@@ -104,6 +106,9 @@ async function fetchEntitlements(): Promise<Entitlements | null> {
     const parsed = parseEntitlements(raw)
     if (!parsed) return null
     cache = { value: parsed, at: Date.now() }
+    // 白名单版本变化时作废落盘的 /v1/models 缓存；必须在返回前完成，
+    // 否则账号页拿到新权益后立刻发起的模型列表请求还会命中旧缓存。
+    await applyOfficialModelsVersion(parsed.features.modelsVersion)
     return parsed
   } catch {
     // 失败**不写缓存**（不是「缓存一个 null」，而是保持上次的成功值）

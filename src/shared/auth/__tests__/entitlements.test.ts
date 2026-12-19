@@ -37,7 +37,13 @@ const fullResponse = {
     reset_at: "2026-12-01T00:00:00Z",
     window: "subscription"
   },
-  features: { models: ["aiction-fast", "aiction-pro"], max_output_tokens: 8192, concurrency: 3, context_chars: 200000 },
+  features: {
+    models: ["aiction-fast", "aiction-pro"],
+    models_version: "3f9a1c7b2d4e8a06",
+    max_output_tokens: 8192,
+    concurrency: 3,
+    context_chars: 200000
+  },
   server_time: "2026-10-22T00:00:00Z"
 }
 
@@ -73,7 +79,13 @@ describe("parseEntitlements", () => {
         manageUrl: "https://aiction.app/billing"
       },
       quota: { unit: "tokens", limit: 1000, used: 250, reserved: 10, resetAt: "2026-12-01T00:00:00Z", window: "subscription" },
-      features: { models: ["aiction-fast", "aiction-pro"], maxOutputTokens: 8192, concurrency: 3, contextChars: 200000 },
+      features: {
+        models: ["aiction-fast", "aiction-pro"],
+        modelsVersion: "3f9a1c7b2d4e8a06",
+        maxOutputTokens: 8192,
+        concurrency: 3,
+        contextChars: 200000
+      },
       serverTime: "2026-10-22T00:00:00Z"
     })
     expect(parsed?.fetchedAt).toBeGreaterThan(0)
