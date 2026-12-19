@@ -25,6 +25,7 @@ export default {
   "errors.ttsSynthFailed": "Не удалось синтезировать речь",
   "errors.ttsNoText": "Нет текста для озвучивания",
   "ui.loading": "ИИ формирует ответ...",
+  "ui.copyFailed": "Не удалось скопировать",
   "ui.tts.preparing": "Подготовка…",
   "ui.tts.speaking": "Озвучивание",
   "ui.tts.paused": "Пауза",

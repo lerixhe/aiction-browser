@@ -25,6 +25,7 @@ export default {
   "errors.ttsSynthFailed": "语音合成失败",
   "errors.ttsNoText": "没有可朗读的文本",
   "ui.loading": "AI 正在生成中...",
+  "ui.copyFailed": "复制失败",
   "ui.tts.preparing": "正在合成…",
   "ui.tts.speaking": "朗读中",
   "ui.tts.paused": "已暂停",

@@ -156,7 +156,7 @@ export default function App() {
         return copied
       } else if (action.type === "speakText") {
         const trimmed = text.trim()
-        if (!trimmed) return
+        if (!trimmed) return false
 
         // 朗读触发：朗读控件在视口顶部中间以小圆球浮现（随后跟随视口，鼠标移入展开）
         speechPlayer.start(trimmed)

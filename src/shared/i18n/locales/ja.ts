@@ -25,6 +25,7 @@ export default {
   "errors.ttsSynthFailed": "音声合成に失敗しました",
   "errors.ttsNoText": "読み上げるテキストがありません",
   "ui.loading": "AI が生成中...",
+  "ui.copyFailed": "コピーに失敗しました",
   "ui.tts.preparing": "準備中…",
   "ui.tts.speaking": "読み上げ中",
   "ui.tts.paused": "一時停止中",

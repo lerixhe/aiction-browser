@@ -161,7 +161,17 @@ export function useChatState(source: AnalyticsSource = "web", feature?: ChatFeat
       // Use overrideContext if provided, otherwise fall back to stored context
       const ctx = overrideContext !== undefined ? overrideContext : context
 
-      // 先取设置：系统提示词模板需要随请求注入， modelName 也复用这次读取
+      // 轮次：本次调用是会话里的第几轮（1 = 触发动作的首轮，>1 = 追问）
+      const turnIndex = messagesRef.current.filter((message) => message.role === "user").length + 1
+
+      // 先把会话切到「已提问 + 生成中」再读设置 / 发请求：
+      // getSettings 是异步的，放在这里之前会让刚弹出的面板先闪一帧空状态，
+      // 看起来像“面板要等内容灌入才出现”。悬浮面板的挂载与流式内容无关，
+      // 点击动作后应当立刻显示用户问题与等待提示。
+      syncMessages(nextMessages)
+      setRequestState({ status: "streaming", assistantMessageId: assistantMessage.id })
+
+      // 取设置：系统提示词模板需要随请求注入， modelName 也复用这次读取
       let settings: ExtensionSettings | null = null
       try {
         settings = await getSettings()
@@ -177,9 +187,6 @@ export function useChatState(source: AnalyticsSource = "web", feature?: ChatFeat
       let modelName = activeProvider?.model ?? "unknown"
       let providerType: ProviderType = providerTypeOf(activeProvider)
 
-      // 轮次：本次调用是会话里的第几轮（1 = 触发动作的首轮，>1 = 追问）
-      const turnIndex = messagesRef.current.filter((message) => message.role === "user").length + 1
-
       // Build API messages with system context prepended
       let apiMessages = nextMessages
       if (ctx) {
@@ -191,9 +198,6 @@ export function useChatState(source: AnalyticsSource = "web", feature?: ChatFeat
         const systemMessage = createMessage("system", systemContent)
         apiMessages = [systemMessage, ...nextMessages]
       }
-
-      syncMessages(nextMessages)
-      setRequestState({ status: "streaming", assistantMessageId: assistantMessage.id })
 
       const streamStartTime = performance.now()
       activeRequestRef.current = {

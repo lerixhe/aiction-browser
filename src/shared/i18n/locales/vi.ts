@@ -25,6 +25,7 @@ export default {
   "errors.ttsSynthFailed": "Tổng hợp giọng nói thất bại",
   "errors.ttsNoText": "Không có văn bản để đọc",
   "ui.loading": "AI đang tạo phản hồi...",
+  "ui.copyFailed": "Sao chép thất bại",
   "ui.tts.preparing": "Đang chuẩn bị…",
   "ui.tts.speaking": "Đang đọc",
   "ui.tts.paused": "Tạm dừng",

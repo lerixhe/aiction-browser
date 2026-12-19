@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react"
+import { useLayoutEffect, useRef } from "react"
 
 import ChatPanel from "@/entrypoints/content/components/ChatPanel"
 import type { AnchorRect } from "@/entrypoints/content/components/floating"
@@ -64,7 +64,9 @@ export default function ChatSession({ init, source, pinned, revealNonce, onPinne
   /** 挂载即完成一次性初始化，防止意外重放（卸载后再挂载会是新实例，ref 自动归零） */
   const bootstrappedRef = useRef(false)
 
-  useEffect(() => {
+  // useLayoutEffect：在首帧绘制前就把「已提问 + 生成中」状态同步进 ChatPanel，
+  // 避免面板先以空状态画一帧再切换（useEffect 在 paint 之后才跑）。
+  useLayoutEffect(() => {
     if (bootstrappedRef.current) return
     bootstrappedRef.current = true
 

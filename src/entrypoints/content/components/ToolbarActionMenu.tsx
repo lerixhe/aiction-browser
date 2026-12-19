@@ -98,7 +98,14 @@ export default function ToolbarActionMenu({
                 setHoveredId(null)
                 setPressedId(null)
               }}
-              onMouseDown={() => setPressedId(action.id)}
+              // preventDefault：不接管焦点/不折叠页面选区（与快捷动作按钮一致）。
+              // 否则 mousedown 默认行为会让页面选区收起并触发 selectionchange，
+              // 在工具栏刚出现的极短窗口里可能被当成「选区已取消」而收起工具栏，
+              // 导致紧接着的 click 落空、悬浮面板不弹出（表现为要点好几次）。
+              onMouseDown={(event) => {
+                event.preventDefault()
+                setPressedId(action.id)
+              }}
               onMouseUp={() => setPressedId(null)}
               onClick={() => onActionClick(action)}
               onFocus={() => setHoveredId(action.id)}
@@ -129,10 +136,10 @@ export default function ToolbarActionMenu({
                 <ActionIcon
                   icon={action.icon}
                   size={16}
-                  color={isPressed ? theme.text.inverse : isHovered ? theme.accent.primary : theme.text.primary}
+                  color="currentColor"
                 />
               ) : (
-                <span style={{ fontSize: 10, color: isPressed ? theme.text.inverse : isHovered ? theme.accent.primary : theme.text.secondary }}>?</span>
+                <span style={{ fontSize: 10 }}>?</span>
               )}
             </button>
           </ToolbarTooltip>

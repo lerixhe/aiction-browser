@@ -25,6 +25,7 @@ export default {
   "errors.ttsSynthFailed": "음성 합성에 실패했습니다",
   "errors.ttsNoText": "읽어 줄 텍스트가 없습니다",
   "ui.loading": "AI가 생성 중...",
+  "ui.copyFailed": "복사 실패",
   "ui.tts.preparing": "준비 중…",
   "ui.tts.speaking": "읽는 중",
   "ui.tts.paused": "일시중지됨",

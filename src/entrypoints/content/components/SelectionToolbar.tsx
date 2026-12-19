@@ -15,7 +15,7 @@ interface Props {
   actions: ActionTemplate[]
   quickActions: QuickAction[]
   onAction: (template: string, text: string) => void
-  /** 返回 true 时按钮闪一下完成态（复制成不成功要让用户看得见） */
+  /** true = 成功态，false = 失败态，void/undefined = 由该动作自己的浮层反馈（如朗读控件） */
   onQuickAction: (action: QuickAction) => void | boolean | Promise<void | boolean>
   onClose: () => void
   /** 工具栏实际落位变化（文档坐标矩形），供悬浮面板锚定 */
@@ -74,34 +74,33 @@ export default function SelectionToolbar({
   const [positioned, setPositioned] = useState(false)
   const [hoveredQuickId, setHoveredQuickId] = useState<string | null>(null)
   const [pressedQuickId, setPressedQuickId] = useState<string | null>(null)
-  /** 快捷动作刚成功的那个按钮（短暂显示完成态） */
-  const [doneQuickId, setDoneQuickId] = useState<string | null>(null)
-  const doneTimerRef = useRef<number | null>(null)
+  /** 快捷动作刚结束的那个按钮：成功显示对钩，失败显示明确错误态 */
+  const [quickFeedback, setQuickFeedback] = useState<{ id: string; ok: boolean } | null>(null)
+  const feedbackTimerRef = useRef<number | null>(null)
 
   useEffect(
     () => () => {
-      if (doneTimerRef.current !== null) window.clearTimeout(doneTimerRef.current)
+      if (feedbackTimerRef.current !== null) window.clearTimeout(feedbackTimerRef.current)
     },
     []
   )
 
-  // 工具栏收起后清掉完成态：否则下一次划词弹出时按钮还挂着上一轮的「对钩」，
-  // 用户会误以为这次也复制成功了
+  // 工具栏收起后清掉反馈态：否则下一次划词弹出时按钮还挂着上一轮的对钩/错误图标
   useEffect(() => {
     if (visible) return
-    if (doneTimerRef.current !== null) {
-      window.clearTimeout(doneTimerRef.current)
-      doneTimerRef.current = null
+    if (feedbackTimerRef.current !== null) {
+      window.clearTimeout(feedbackTimerRef.current)
+      feedbackTimerRef.current = null
     }
-    setDoneQuickId(null)
+    setQuickFeedback(null)
   }, [visible])
 
-  const flashDone = useCallback((actionId: string) => {
-    setDoneQuickId(actionId)
-    if (doneTimerRef.current !== null) window.clearTimeout(doneTimerRef.current)
-    doneTimerRef.current = window.setTimeout(() => {
-      doneTimerRef.current = null
-      setDoneQuickId(null)
+  const flashQuickFeedback = useCallback((actionId: string, ok: boolean) => {
+    setQuickFeedback({ id: actionId, ok })
+    if (feedbackTimerRef.current !== null) window.clearTimeout(feedbackTimerRef.current)
+    feedbackTimerRef.current = window.setTimeout(() => {
+      feedbackTimerRef.current = null
+      setQuickFeedback(null)
     }, COPY_FEEDBACK_MS)
   }, [])
 
@@ -298,13 +297,16 @@ export default function SelectionToolbar({
           {quickActions.map((action) => {
             const isHovered = hoveredQuickId === action.id
             const isPressed = pressedQuickId === action.id
-            const isDone = doneQuickId === action.id
+            const feedback = quickFeedback?.id === action.id ? quickFeedback : null
+            const isDone = feedback?.ok === true
+            const isFailed = feedback?.ok === false
             const tooltip = t(`options.actions.quickAction.${action.type}` as never)
+            const label = isFailed ? t("ui.copyFailed") : isDone ? t("chat.copied") : tooltip
             return (
-              <ToolbarTooltip key={action.id} label={tooltip}>
+              <ToolbarTooltip key={action.id} label={label}>
                 <button
                   type="button"
-                  aria-label={tooltip}
+                  aria-label={label}
                   onMouseEnter={() => setHoveredQuickId(action.id)}
                   onMouseLeave={() => {
                     setHoveredQuickId(null)
@@ -319,13 +321,15 @@ export default function SelectionToolbar({
                   }}
                   onMouseUp={() => setPressedQuickId(null)}
                   onClick={() => {
-                    if (doneQuickId === action.id) setDoneQuickId(null)
+                    if (quickFeedback?.id === action.id) setQuickFeedback(null)
                     void Promise.resolve(onQuickAction(action))
                       .then((ok) => {
-                        if (ok) flashDone(action.id)
+                        // 只有显式成功/失败才做按钮级反馈；undefined 表示该动作有自己的浮层（朗读控件）
+                        if (ok === true || ok === false) flashQuickFeedback(action.id, ok)
                       })
                       .catch(() => {
-                        // 失败不闪烁，不能让异常冒成未捕获拒绝
+                        // 异常也必须让用户看到失败态，而不是点了没反应
+                        flashQuickFeedback(action.id, false)
                       })
                   }}
                   style={{
@@ -333,9 +337,24 @@ export default function SelectionToolbar({
                     height: BUTTON_HEIGHT,
                     borderRadius: uiRadius.sm,
                     border: "none",
+                    // 用内阴影画失败描边，避免 1px border 撑动工具栏布局
+                    boxShadow: isFailed ? `inset 0 0 0 1px ${theme.state.error}` : "none",
                     // hover：仅图标变主题色；按下：立即填充主题色（不变换，松开淡出）
-                    background: isPressed ? theme.accent.primary : "transparent",
-                    color: isPressed ? theme.text.inverse : isHovered ? theme.accent.primary : theme.text.primary,
+                    // 成功：绿勾；失败：红底/红色警示图标，明确区分「点了没反应」
+                    background: isFailed
+                      ? theme.state.errorBg
+                      : isPressed
+                        ? theme.accent.primary
+                        : "transparent",
+                    color: isFailed
+                      ? theme.state.error
+                      : isDone
+                        ? theme.state.success
+                        : isPressed
+                          ? theme.text.inverse
+                          : isHovered
+                            ? theme.accent.primary
+                            : theme.text.primary,
                     cursor: "pointer",
                     display: "flex",
                     alignItems: "center",
@@ -345,9 +364,9 @@ export default function SelectionToolbar({
                     transition: isPressed ? "none" : `background ${uiMotion.durationFast} ${uiMotion.easingStandard}, color ${uiMotion.durationFast} ${uiMotion.easingStandard}`
                   }}>
                   <ActionIcon
-                    icon={isDone ? "tabler:check" : action.icon}
+                    icon={isDone ? "tabler:check" : isFailed ? "tabler:alert-triangle" : action.icon}
                     size={16}
-                    color={isDone ? theme.state.success : isPressed ? theme.text.inverse : isHovered ? theme.accent.primary : theme.text.primary}
+                    color="currentColor"
                   />
                 </button>
               </ToolbarTooltip>

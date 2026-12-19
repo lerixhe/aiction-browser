@@ -20,15 +20,6 @@ export function useToolbarState(source: AnalyticsSource = "web") {
   /** 上次上报的工具栏落位；同一落位的重复触发不算新的渲染 */
   const lastShownKeyRef = useRef<string | null>(null)
 
-  // Sync refs with state
-  useEffect(() => {
-    toolbarVisibleRef.current = toolbarVisible
-  }, [toolbarVisible])
-
-  useEffect(() => {
-    selectionContextRef.current = selectionContext
-  }, [selectionContext])
-
   // Load actions from settings
   useEffect(() => {
     const loadActions = () => {
@@ -54,6 +45,11 @@ export function useToolbarState(source: AnalyticsSource = "web") {
 
   // Close toolbar
   const closeToolbar = useCallback(() => {
+    // ref 必须与 state 同步更新，不能等 useEffect（渲染后异步 flush）：
+    // 工具栏可见但 ref 仍是 false 的窗口里，mousedown 折叠选区触发的
+    // selectionchange 会把刚出现的工具栏直接收起，点击随之丢失。
+    toolbarVisibleRef.current = false
+    selectionContextRef.current = null
     setToolbarVisible(false)
     setToolbarAnchor(null)
     setSelectionContext(null)
@@ -63,6 +59,8 @@ export function useToolbarState(source: AnalyticsSource = "web") {
 
   // Open toolbar with context and anchor
   const openToolbar = useCallback((context: SelectionContext, anchor: SelectionAnchor) => {
+    toolbarVisibleRef.current = true
+    selectionContextRef.current = context
     setSelectionContext(context)
     setToolbarAnchor(anchor)
     setToolbarVisible(true)

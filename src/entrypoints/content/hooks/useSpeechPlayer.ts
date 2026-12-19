@@ -338,66 +338,82 @@ export function useSpeechPlayer(source: AnalyticsSource = "web") {
 
       const generation = cancelPlayback()
 
+      // 同步进入 loading：点击朗读按钮后立刻挂出朗读控件（转圈），
+      // 不等待 getSettings / 语言检测 / 音色解析这些异步步骤，避免「点了没反应」被重复点击。
+      patchState({
+        status: "loading",
+        progress: 0,
+        currentTime: 0,
+        duration: 0,
+        chunkIndex: 0
+      })
+
       void (async () => {
-        const settings = await getSettings()
-        if (generationRef.current !== generation) return
-
-        const tts = settings.tts
-        const chunks = splitText(trimmed)
-        // 语言检测走浏览器 CLD（异步）；无法检测时回退浏览器 UI 语言
-        const lang = (await detectTextLocale(trimmed)) ?? navigator.language
-        const voice =
-          tts.provider === "edge"
-            ? tts.autoLocale
-              ? await resolveVoiceForText(trimmed, tts.edgeVoice)
-              : tts.edgeVoice
-            : ""
-        if (generationRef.current !== generation) return
-
-        const session: SpeechSession = {
-          text: trimmed,
-          engine: tts.provider,
-          voice,
-          rate: tts.rate,
-          lang,
-          chunks,
-          chunkCursor: 0
-        }
-        sessionRef.current = session
-        sessionStartedAtRef.current = Date.now()
-        finishReportedRef.current = false
-
-        void trackEvent("speech_started", {
-          source,
-          // 请求的引擎（edge 合成失败会降级到 system，降级会体现在 edge_tts_synthesize 的 success:false 上）
-          provider: tts.provider,
-          char_count_bucket: lengthBucket(trimmed.length),
-          rate: tts.rate,
-          chunk_count: chunks.length
-        })
-
-        patchState({
-          engine: tts.provider,
-          voice,
-          rate: tts.rate,
-          progress: 0,
-          currentTime: 0,
-          duration: 0,
-          chunkIndex: 0,
-          chunkCount: chunks.length
-        })
-
-        if (tts.provider === "edge") {
-          const ok = await startEdge(session, 0, generation)
+        try {
+          const settings = await getSettings()
           if (generationRef.current !== generation) return
-          if (!ok) {
-            // 在线合成失败（如无网络）时降级到系统语音
-            session.engine = "system"
-            patchState({ engine: "system" })
+
+          const tts = settings.tts
+          const chunks = splitText(trimmed)
+          // 语言检测走浏览器 CLD（异步）；无法检测时回退浏览器 UI 语言
+          const lang = (await detectTextLocale(trimmed)) ?? navigator.language
+          const voice =
+            tts.provider === "edge"
+              ? tts.autoLocale
+                ? await resolveVoiceForText(trimmed, tts.edgeVoice)
+                : tts.edgeVoice
+              : ""
+          if (generationRef.current !== generation) return
+
+          const session: SpeechSession = {
+            text: trimmed,
+            engine: tts.provider,
+            voice,
+            rate: tts.rate,
+            lang,
+            chunks,
+            chunkCursor: 0
+          }
+          sessionRef.current = session
+          sessionStartedAtRef.current = Date.now()
+          finishReportedRef.current = false
+
+          void trackEvent("speech_started", {
+            source,
+            // 请求的引擎（edge 合成失败会降级到 system，降级会体现在 edge_tts_synthesize 的 success:false 上）
+            provider: tts.provider,
+            char_count_bucket: lengthBucket(trimmed.length),
+            rate: tts.rate,
+            chunk_count: chunks.length
+          })
+
+          patchState({
+            engine: tts.provider,
+            voice,
+            rate: tts.rate,
+            progress: 0,
+            currentTime: 0,
+            duration: 0,
+            chunkIndex: 0,
+            chunkCount: chunks.length
+          })
+
+          if (tts.provider === "edge") {
+            const ok = await startEdge(session, 0, generation)
+            if (generationRef.current !== generation) return
+            if (!ok) {
+              // 在线合成失败（如无网络）时降级到系统语音
+              session.engine = "system"
+              patchState({ engine: "system" })
+              speakFrom(session, 0, generation)
+            }
+          } else {
             speakFrom(session, 0, generation)
           }
-        } else {
-          speakFrom(session, 0, generation)
+        } catch (error) {
+          if (generationRef.current !== generation) return
+          console.warn("[AIction] Speech start failed:", error)
+          patchState({ status: "failed" })
         }
       })()
     },

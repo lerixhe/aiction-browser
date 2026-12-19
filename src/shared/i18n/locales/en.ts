@@ -23,6 +23,7 @@ const messages = {
   "errors.ttsSynthFailed": "Speech synthesis failed",
   "errors.ttsNoText": "There is no text to read aloud",
   "ui.loading": "AI is generating...",
+  "ui.copyFailed": "Copy failed",
   "ui.tts.preparing": "Preparing…",
   "ui.tts.speaking": "Speaking",
   "ui.tts.paused": "Paused",

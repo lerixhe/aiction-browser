@@ -182,6 +182,17 @@ export default function SpeechWidget({ player, source = "web" }: Props) {
   // ---------- 播放完毕：圆球态闲置 5s 自动退场（倒计时圆环同步启停） ----------
 
   const isFinished = player.state.status === "finished"
+  const isFailed = player.state.status === "failed"
+  const statusLabel =
+    isFailed
+      ? t("ui.tts.failed")
+      : player.state.status === "loading"
+        ? t("ui.tts.preparing")
+        : player.state.status === "finished"
+          ? t("ui.tts.finished")
+          : player.state.status === "paused"
+            ? t("ui.tts.paused")
+            : t("ui.tts.speaking")
   const dismissCounting = isFinished && !expandedRef.current && holdCountRef.current === 0 && !hoveringRef.current
 
   useEffect(() => {
@@ -243,7 +254,8 @@ export default function SpeechWidget({ player, source = "web" }: Props) {
       ref={widgetRef}
       data-aiction-speech-widget="true"
       role="group"
-      aria-label={t("ui.tts.speaking")}
+      aria-label={statusLabel}
+      title={statusLabel}
       onMouseEnter={handleMouseEnter}
       onMouseLeave={handleMouseLeave}
       onFocusCapture={(event) => {
@@ -262,8 +274,8 @@ export default function SpeechWidget({ player, source = "web" }: Props) {
         zIndex: uiLayer.panel,
         pointerEvents: "auto",
         borderRadius: radius,
-        background: theme.bg.surface,
-        border: `1px solid ${theme.border.default}`,
+        background: isFailed ? theme.state.errorBg : theme.bg.surface,
+        border: `1px solid ${isFailed ? theme.state.error : theme.border.default}`,
         boxShadow: surfaceShadow,
         overflow: "hidden",
         fontFamily: uiTypography.fontFamily,
