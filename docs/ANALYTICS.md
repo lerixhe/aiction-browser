@@ -6,7 +6,7 @@
 
 | 项目 | 值 |
 |------|-----|
-| 最后更新 | 2026-12-19（新增 3 个反馈事件；对照 `package.json` version `1.0.0`（未发版，商店仍 0.6.0），`posthog-js` 1.438.20） |
+| 最后更新 | 2026-12-19（新增 3 个反馈事件；对照 `package.json` version `1.0.1`（未发版，商店仍 0.6.0），`posthog-js` 1.438.20） |
 | 数据接收端 | PostHog（`https://us.i.posthog.com`，项目 token 常量见 `src/shared/analytics.ts`） |
 | 埋点唯一入口 | `src/shared/analytics.ts`（所有上报必须经过它，禁止在业务代码里直接 `fetch` PostHog） |
 | 事件定义分散位置 | content / pdf-viewer / popup / options / background（见下方清单） |
