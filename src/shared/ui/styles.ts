@@ -132,20 +132,20 @@ export function createFieldLabelStyle(theme: UiTheme): CSSProperties {
  */
 export function createFloatingPanelStyle(theme: UiTheme, isDark: boolean): CSSProperties {
   const edge = isDark
-    ? "linear-gradient(160deg, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0.02) 45%, rgba(96, 165, 250, 0.20))"
-    : "linear-gradient(160deg, rgba(255, 255, 255, 0.95), rgba(15, 23, 42, 0.06) 55%, rgba(59, 130, 246, 0.18))"
+    ? "linear-gradient(160deg, rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0.03) 45%, rgba(96, 165, 250, 0.15))"
+    : "linear-gradient(160deg, rgba(255, 255, 255, 0.9), rgba(15, 23, 42, 0.05) 55%, rgba(59, 130, 246, 0.14))"
 
   return {
-    borderRadius: uiRadius.xl,
+    borderRadius: 18,
     border: "1px solid transparent",
     backgroundImage: `linear-gradient(${theme.bg.panel}, ${theme.bg.panel}), ${edge}`,
     backgroundOrigin: "border-box",
     backgroundClip: "padding-box, border-box",
-    backdropFilter: "blur(18px) saturate(150%)",
-    WebkitBackdropFilter: "blur(18px) saturate(150%)",
+    backdropFilter: "blur(24px) saturate(180%)",
+    WebkitBackdropFilter: "blur(24px) saturate(180%)",
     boxShadow: isDark
-      ? "0 24px 60px -16px rgba(0, 0, 0, 0.66), 0 4px 14px -6px rgba(0, 0, 0, 0.45)"
-      : "0 24px 60px -16px rgba(15, 23, 42, 0.22), 0 4px 14px -6px rgba(15, 23, 42, 0.10)"
+      ? "0 20px 50px -12px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(255, 255, 255, 0.05), 0 4px 12px -4px rgba(0, 0, 0, 0.35)"
+      : "0 20px 50px -12px rgba(15, 23, 42, 0.14), 0 0 0 1px rgba(0, 0, 0, 0.04), 0 4px 12px -4px rgba(15, 23, 42, 0.06)"
   }
 }
 
@@ -164,42 +164,46 @@ export function createOverlayStyle(theme: UiTheme): CSSProperties {  return {
 export function createMarkdownStyles(theme: UiTheme): string {
   return `
     .markdown-content h1 {
-      font-size: ${uiTypography.fontSize.xxl}px;
-      font-weight: ${uiTypography.fontWeight.bold};
-      color: ${theme.text.primary};
-      margin-top: ${uiSpace[16]}px;
-      margin-bottom: ${uiSpace[8]}px;
-      line-height: ${uiTypography.lineHeight.tight};
-    }
-
-    .markdown-content h2 {
       font-size: ${uiTypography.fontSize.xl}px;
-      font-weight: ${uiTypography.fontWeight.semibold};
+      font-weight: ${uiTypography.fontWeight.bold};
       color: ${theme.text.primary};
       margin-top: ${uiSpace[14]}px;
       margin-bottom: ${uiSpace[6]}px;
       line-height: ${uiTypography.lineHeight.tight};
     }
 
-    .markdown-content h3 {
+    .markdown-content h2 {
       font-size: ${uiTypography.fontSize.lg}px;
       font-weight: ${uiTypography.fontWeight.semibold};
       color: ${theme.text.primary};
       margin-top: ${uiSpace[12]}px;
+      margin-bottom: ${uiSpace[6]}px;
+      line-height: ${uiTypography.lineHeight.tight};
+    }
+
+    .markdown-content h3 {
+      font-size: ${uiTypography.fontSize.md}px;
+      font-weight: ${uiTypography.fontWeight.semibold};
+      color: ${theme.text.primary};
+      margin-top: ${uiSpace[10]}px;
       margin-bottom: ${uiSpace[4]}px;
       line-height: ${uiTypography.lineHeight.tight};
     }
 
     .markdown-content p {
-      font-size: ${uiTypography.fontSize.sm}px;
+      font-size: 13.5px;
       color: ${theme.text.primary};
-      line-height: 1.5;
+      line-height: 1.62;
       margin-bottom: ${uiSpace[8]}px;
+    }
+
+    .markdown-content p:last-child {
+      margin-bottom: 0;
     }
 
     .markdown-content ul,
     .markdown-content ol {
-      padding-left: ${uiSpace[20]}px;
+      padding-left: ${uiSpace[16]}px;
       margin-bottom: ${uiSpace[8]}px;
     }
 
@@ -212,10 +216,10 @@ export function createMarkdownStyles(theme: UiTheme): string {
     }
 
     .markdown-content li {
-      font-size: ${uiTypography.fontSize.sm}px;
+      font-size: 13.5px;
       color: ${theme.text.primary};
-      line-height: 1.5;
-      margin-bottom: ${uiSpace[2]}px;
+      line-height: 1.6;
+      margin-bottom: ${uiSpace[4]}px;
     }
 
     /* 首尾元素不撑外边界：正文落在内容块 / 气泡里时，上下留白由容器统一给，

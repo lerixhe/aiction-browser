@@ -111,7 +111,7 @@ function headerControlStyle(
     active?: boolean
   } = {}
 ): React.CSSProperties {
-  const size = HEADER_CONTROL_SIZE
+  const size = 24
   return {
     display: "flex",
     alignItems: "center",
@@ -122,15 +122,15 @@ function headerControlStyle(
     minWidth: size,
     padding: withLabel ? `0 ${uiSpace[8]}px` : 0,
     borderRadius: uiRadius.pill,
-    border: `1px solid ${active ? `${theme.accent.primary}40` : theme.border.hairline}`,
+    border: `1px solid ${active ? `${theme.accent.primary}33` : "transparent"}`,
     background: active
       ? hovered
-        ? `${theme.accent.primary}29`
-        : `${theme.accent.primary}1F`
+        ? `${theme.accent.primary}24`
+        : `${theme.accent.primary}18`
       : hovered
         ? theme.bg.surfaceMuted
-        : theme.bg.surface,
-    color: active ? theme.accent.primary : theme.text.secondary,
+        : "transparent",
+    color: active ? theme.accent.primary : hovered ? theme.text.primary : theme.text.secondary,
     cursor: "pointer",
     flexShrink: 0,
     fontFamily: uiTypography.fontFamily,
@@ -139,7 +139,7 @@ function headerControlStyle(
     lineHeight: 1,
     whiteSpace: "nowrap",
     boxShadow: focused ? createFocusRing(theme.accent.primary) : "none",
-    transition: `background ${uiMotion.durationFast} ${uiMotion.easingStandard}, border-color ${uiMotion.durationFast} ${uiMotion.easingStandard}, color ${uiMotion.durationFast} ${uiMotion.easingStandard}`
+    transition: `all ${uiMotion.durationFast} ${uiMotion.easingStandard}`
   }
 }
 
@@ -156,11 +156,13 @@ function composerStyle(
     alignItems: "flex-end",
     gap: uiSpace[6],
     padding: `${uiSpace[6]}px ${uiSpace[6]}px ${uiSpace[6]}px ${uiSpace[12]}px`,
-    borderRadius: uiRadius.xl,
-    border: `1px solid ${focused ? theme.accent.primary : theme.border.default}`,
-    background: theme.bg.surfaceMuted,
-    boxShadow: focused ? `0 0 0 3px ${theme.accent.primary}1A` : "none",
-    transition: `border-color ${uiMotion.durationFast} ${uiMotion.easingStandard}, box-shadow ${uiMotion.durationFast} ${uiMotion.easingStandard}`
+    borderRadius: uiRadius.lg,
+    border: `1px solid ${focused ? `${theme.accent.primary}80` : theme.border.default}`,
+    background: theme.bg.surface,
+    boxShadow: focused
+      ? `0 0 0 3px ${theme.accent.primary}18, 0 1px 2px rgba(0, 0, 0, 0.04)`
+      : "0 1px 2px rgba(0, 0, 0, 0.02)",
+    transition: `border-color ${uiMotion.durationFast} ${uiMotion.easingStandard}, box-shadow ${uiMotion.durationFast} ${uiMotion.easingStandard}, background ${uiMotion.durationFast} ${uiMotion.easingStandard}`
   }
 }
 
@@ -185,12 +187,14 @@ function composerSendButtonStyle(
   } = {}
 ): React.CSSProperties {
   const background = stop
-    ? theme.bg.surface
+    ? theme.bg.surfaceMuted
     : active
       ? hovered
         ? theme.accent.primaryHover
         : theme.accent.primary
-      : "transparent"
+      : hovered
+        ? theme.bg.surfaceMuted
+        : "transparent"
 
   return {
     display: "flex",
@@ -201,15 +205,14 @@ function composerSendButtonStyle(
     flexShrink: 0,
     padding: 0,
     boxSizing: "border-box",
-    // 停止态：输入槽底色上的一枚反色圆（靠描边定型，hover 加深描边）
     border: stop ? `1px solid ${hovered ? theme.text.secondary : theme.border.default}` : "none",
-    borderRadius: uiRadius.pill,
+    borderRadius: uiRadius.md,
     background,
     cursor: stop || active ? "pointer" : "not-allowed",
-    opacity: stop || active ? 1 : 0.55,
-    transform: pressed && (stop || active) ? "scale(0.88)" : "scale(1)",
+    opacity: stop || active ? 1 : 0.45,
+    transform: pressed && (stop || active) ? "scale(0.92)" : "scale(1)",
     boxShadow: focused ? createFocusRing(theme.accent.primary) : "none",
-    transition: `background ${uiMotion.durationFast} ${uiMotion.easingStandard}, opacity ${uiMotion.durationFast} ${uiMotion.easingStandard}, transform 150ms ${uiMotion.easingSpring}, box-shadow ${uiMotion.durationFast} ${uiMotion.easingStandard}`
+    transition: `all ${uiMotion.durationFast} ${uiMotion.easingStandard}`
   }
 }
 
@@ -470,11 +473,13 @@ function ThinkingBlock({
   reasoning,
   isStreaming,
   theme,
+  isCard = false,
   inset = 0
 }: {
   reasoning: string
   isStreaming: boolean
   theme: ReturnType<typeof useUiTheme>
+  isCard?: boolean
   /** 展开态左右内缩量：与所在容器里正文的左右内边距对齐（收起态跨满整块，分隔线贯通） */
   inset?: number
 }) {
@@ -514,7 +519,7 @@ function ThinkingBlock({
         const diff = target - offsetRef.current
         const step = Math.min(THINKING_MAX_STEP, Math.max(0.5, diff * (reduce ? 1 : THINKING_FOLLOW)))
         offsetRef.current = Math.min(target, offsetRef.current + step)
-        track.style.transform = `translateX(${-offsetRef.current}px)`
+        track.style.transform = `translate3d(${-offsetRef.current}px, 0, 0)`
       }
       raf = requestAnimationFrame(tick)
     }
@@ -532,7 +537,7 @@ function ThinkingBlock({
     const target = Math.max(0, track.offsetWidth - viewport.clientWidth)
     offsetRef.current = target
     track.style.transition = "none"
-    track.style.transform = `translateX(${-target}px)`
+    track.style.transform = `translate3d(${-target}px, 0, 0)`
   }, [expanded, isStreaming])
 
   // 展开：内容条件挂载（收起时不渲染长 Markdown），故用 max-height 自 0 过渡，
@@ -567,18 +572,18 @@ function ThinkingBlock({
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
       style={{
-        // 展开后画一块思考色卡片（紫调淡底 + 同色描边：与「回答」在语义上区分开）
-        border: expanded ? `1px solid ${theme.reasoning.border}` : undefined,
-        borderBottom: expanded ? undefined : `1px solid ${theme.border.subtle}`,
-        borderRadius: expanded ? uiRadius.md : 0,
-        // 收起态透明，hover / 展开时才落思考色淡底
-        background: expanded || hovered ? theme.reasoning.surface : "transparent",
-        // 展开态左右内缩到与正文同一栏，避免展开后的思考框比下方正文宽出一截
-        marginLeft: expanded ? inset : 0,
-        marginRight: expanded ? inset : 0,
-        marginBottom: expanded ? uiSpace[8] : 0,
+        border: `1px solid ${expanded ? theme.border.default : hovered ? theme.border.default : theme.border.hairline}`,
+        borderRadius: uiRadius.lg,
+        background: expanded
+          ? `${theme.bg.surfaceMuted}70`
+          : hovered
+            ? `${theme.bg.surfaceMuted}40`
+            : "transparent",
+        marginLeft: isCard ? 0 : inset,
+        marginRight: isCard ? 0 : inset,
+        marginBottom: isCard ? uiSpace[10] : uiSpace[8],
         fontSize: uiTypography.fontSize.sm,
-        transition: `background ${uiMotion.durationFast} ${uiMotion.easingStandard}, box-shadow ${uiMotion.durationFast} ${uiMotion.easingStandard}`
+        transition: `all ${uiMotion.durationFast} ${uiMotion.easingStandard}`
       }}>
       <button
         type="button"
@@ -593,14 +598,13 @@ function ThinkingBlock({
           gap: uiSpace[6],
           width: "100%",
           height: THINKING_ROW_HEIGHT,
-          padding: `0 ${uiSpace[12]}px`,
+          padding: `0 ${uiSpace[10]}px`,
           border: "none",
-          // 底色由外层容器统一给（整块高亮），按钮自身透明
           background: "transparent",
-          color: theme.reasoning.text,
+          color: theme.text.secondary,
           cursor: "pointer",
           fontFamily: uiTypography.fontFamily,
-          fontSize: uiTypography.fontSize.sm,
+          fontSize: uiTypography.fontSize.xs,
           textAlign: "left",
           outline: focused ? `2px solid ${theme.accent.primary}` : "none",
           outlineOffset: -2
@@ -619,20 +623,20 @@ function ThinkingBlock({
           }}>
           <path
             d="M3.5 1.5L7 5L3.5 8.5"
-            stroke={theme.reasoning.text}
+            stroke={theme.text.secondary}
             strokeWidth={1.5}
             strokeLinecap="round"
             strokeLinejoin="round"
           />
         </svg>
-        {/* 常态思考图标：思考中靠动画指示状态（不占额外宽度，不会让视口宽度抖动） */}
-        <ThinkingSparkIcon size={13} color={theme.reasoning.accent} active={isStreaming} />
-        {/* 标签：「思考」二字常驻（展开态也在），冒号只服务于其后的单行内容 */}
-        <span style={{ flexShrink: 0, fontWeight: uiTypography.fontWeight.medium }}>
+        {/* 常态思考图标：思考中靠动画指示状态 */}
+        <ThinkingSparkIcon size={12} color={theme.text.secondary} active={isStreaming} />
+        {/* 标签 */}
+        <span style={{ flexShrink: 0, fontWeight: uiTypography.fontWeight.medium, color: theme.text.secondary }}>
           {t("chat.thinkingLabel")}
           {expanded ? null : t("chat.thinkingColon")}
         </span>
-        {/* 单行跑马灯：展开后停下并隐藏（冒号与之同时让位给完整思考） */}
+        {/* 单行跑马灯：展开后停下并隐藏 */}
         {expanded ? null : (
           <span
             ref={viewportRef}
@@ -641,11 +645,9 @@ function ThinkingBlock({
               minWidth: 0,
               overflow: "hidden",
               position: "relative",
-              // 流式中右侧渐隐（新字渐入）；结束后取消右侧渐隐（定格在尾部）
               maskImage: isStreaming ? THINKING_FADE_MASK : THINKING_FADE_MASK_STATIC,
               WebkitMaskImage: isStreaming ? THINKING_FADE_MASK : THINKING_FADE_MASK_STATIC
             }}>
-            {/* 滚动文本：高频变化，不播报（读屏只读展开后的完整思考） */}
             <span
               ref={trackRef}
               aria-hidden="true"
@@ -653,7 +655,8 @@ function ThinkingBlock({
                 display: "inline-block",
                 whiteSpace: "nowrap",
                 willChange: "transform",
-                opacity: isStreaming ? 0.85 : 0.55,
+                opacity: isStreaming ? 0.85 : 0.6,
+                color: theme.text.secondary,
                 transition: `opacity ${uiMotion.durationNormal} ${uiMotion.easingStandard}`
               }}>
               {plainText}
@@ -668,12 +671,14 @@ function ThinkingBlock({
             overflow: "hidden",
             transition: `max-height ${uiMotion.durationExpanded} ${uiMotion.easingDecelerate}, opacity ${uiMotion.durationNormal} ${uiMotion.easingStandard}`
           }}>
-          {/* 内容与头部同一内边距，无竖线无额外缩进：是同一个框被撑高，而非内嵌引用块 */}
           <div
             style={{
               padding: `0 ${uiSpace[12]}px ${uiSpace[10]}px`,
+              borderTop: `1px solid ${theme.border.subtle}`,
               color: theme.text.secondary,
-              opacity: 0.85
+              fontSize: uiTypography.fontSize.xs,
+              lineHeight: 1.55,
+              opacity: 0.9
             }}>
             <MarkdownRenderer content={reasoning} color={theme.text.secondary} />
           </div>
@@ -772,29 +777,31 @@ const MessageBubble = memo(function MessageBubble({
         display: "block",
         position: "relative",
         marginLeft: isUser ? "auto" : undefined,
-        maxWidth: isCard ? "none" : "85%",
-        marginBottom: isCard ? uiSpace[12] : uiSpace[8],
-        // 聊天气泡：用户侧右上收一个小圆角（对话方向感）；
-        // 助手侧卡片态是一个「内容块」（与圆角、描边同族的块），聊天态是常规气泡
-        borderRadius: isCard ? (isUser ? 0 : uiRadius.lg) : isUser ? "12px 4px 12px 12px" : uiRadius.xl,
-        lineHeight: 1.45,
+        maxWidth: isCard ? "none" : isUser ? "85%" : "92%",
+        marginBottom: isCard ? uiSpace[8] : uiSpace[10],
+        borderRadius: isCard ? 0 : isUser ? "14px 4px 14px 14px" : uiRadius.xl,
+        lineHeight: 1.55,
         fontSize: uiTypography.fontSize.sm,
         whiteSpace: isUser ? "pre-wrap" : "normal",
         wordBreak: "break-word",
-        // 卡片态：助手回答落一层淡底内容块，把正文从面板底上浮起一层（不再是直接铺在玻璃上）
+        // 卡片态直接呼吸铺开，追问态助手回答使用极淡的 surfaceMuted 气泡，用户使用轻盈渐变/主色
         background: isUser
-          ? theme.accent.primary
+          ? `linear-gradient(135deg, ${theme.accent.primary}, ${theme.accent.primaryHover})`
           : isCard
-            ? `${theme.bg.surfaceMuted}80`
+            ? "transparent"
             : theme.bg.surfaceMuted,
         color: isUser ? theme.text.inverse : theme.text.primary,
         border: isUser
           ? "none"
           : isCard
-            ? `1px solid ${theme.border.hairline}`
-            : `0.5px solid ${theme.border.hairline}`,
-        boxShadow: isCard || isUser ? "none" : uiShadow.sm,
-        animation: `message-enter 300ms ${uiMotion.easingDecelerate} forwards`,
+            ? "none"
+            : `1px solid ${theme.border.hairline}`,
+        boxShadow: isCard
+          ? "none"
+          : isUser
+            ? "0 2px 8px -2px rgba(59, 130, 246, 0.35)"
+            : "0 1px 3px rgba(0, 0, 0, 0.02)",
+        animation: `message-enter 260ms ${uiMotion.easingDecelerate} forwards`,
         overflow: "hidden"
       }}>
       {item.role === "assistant" && item.reasoning_content ? (
@@ -802,16 +809,18 @@ const MessageBubble = memo(function MessageBubble({
           reasoning={item.reasoning_content}
           isStreaming={isStreaming && !item.content}
           theme={theme}
-          inset={isCard ? uiSpace[12] : uiSpace[10]}
+          isCard={isCard}
+          inset={isCard ? 0 : uiSpace[10]}
         />
       ) : null}
       {item.content ? (
         <div
           style={{
-            // 卡片态自己就是内容块，内边距由块身给（思考行贴着块顶，正文从中段往下铺）
             padding: isCard
-              ? `${uiSpace[10]}px ${uiSpace[12]}px`
-              : `${uiSpace[8]}px ${uiSpace[10]}px`,
+              ? `0 0 ${uiSpace[4]}px`
+              : isUser
+                ? `${uiSpace[8]}px ${uiSpace[12]}px`
+                : `${uiSpace[10]}px ${uiSpace[14]}px`,
             overflowWrap: "break-word",
             wordBreak: "break-word"
           }}>
@@ -823,8 +832,7 @@ const MessageBubble = memo(function MessageBubble({
         </div>
       ) : null}
       {showActions ? (
-        /* 操作行：常驻在内容块底部右侧（不再盖在正文上浮出），低对比静默、hover 抬亮。
-           朗读按钮紧邻复制按钮左侧，两种形态共用同一布局与按钮样式。 */
+        /* 操作行：常驻在内容块底部右侧，低对比静默、hover 抬亮。 */
         <div
           style={{
             display: "flex",
@@ -832,7 +840,7 @@ const MessageBubble = memo(function MessageBubble({
             alignItems: "center",
             gap: uiSpace[2],
             padding: isCard
-              ? `0 ${uiSpace[12]}px ${uiSpace[8]}px`
+              ? `${uiSpace[4]}px 0 0`
               : `0 ${uiSpace[10]}px ${uiSpace[8]}px`
           }}>
           {onSpeak ? (
@@ -1057,6 +1065,7 @@ export default function ChatPanel({
 
       let currentPos = pos
       const el = panelRef.current
+      let moveRaf = 0
 
       const handleMove = (e: PointerEvent) => {
         const { width, height } = panelSizeRef.current
@@ -1069,11 +1078,15 @@ export default function ChatPanel({
           height
         )
         if (el) {
-          el.style.left = `${currentPos.left}px`
-          el.style.top = `${currentPos.top}px`
+          if (moveRaf) cancelAnimationFrame(moveRaf)
+          moveRaf = requestAnimationFrame(() => {
+            el.style.left = `${currentPos.left}px`
+            el.style.top = `${currentPos.top}px`
+          })
         }
       }
       const handleUp = () => {
+        if (moveRaf) cancelAnimationFrame(moveRaf)
         setDragging(false)
         setPos(currentPos)
         window.removeEventListener("pointermove", handleMove)
@@ -1170,6 +1183,7 @@ export default function ChatPanel({
   }, [open])
 
   const isStreaming = requestState === "streaming"
+  const markdownStyles = useMemo(() => createMarkdownStyles(theme), [theme])
   const sendDisabled = isStreaming || !input.trim()
 
   /**
@@ -1283,10 +1297,13 @@ export default function ChatPanel({
    * 依赖 mode：textarea 仅在聊天态挂载，切回聊天态时需要重新量一次高度。
    */
   useLayoutEffect(() => {
+    if (mode !== "chat") return
     const el = inputRef.current
     if (!el) return
+    const prevHeight = el.style.height
     el.style.height = "auto"
-    el.style.height = `${Math.min(el.scrollHeight, COMPOSER_INPUT_MAX_HEIGHT)}px`
+    const nextHeight = `${Math.min(el.scrollHeight, COMPOSER_INPUT_MAX_HEIGHT)}px`
+    el.style.height = nextHeight
   }, [input, mode])
 
   if (!open) return null
@@ -1308,6 +1325,7 @@ export default function ChatPanel({
         transition: morphing
           ? `width ${MORPH_DURATION}ms ${uiMotion.easingStandard}, height ${MORPH_DURATION}ms ${uiMotion.easingStandard}, left ${MORPH_DURATION}ms ${uiMotion.easingStandard}, top ${MORPH_DURATION}ms ${uiMotion.easingStandard}`
           : "none",
+        willChange: dragging || morphing ? "left, top, width, height" : "auto",
         zIndex: uiLayer.panel,
         pointerEvents: "auto",
         display: "flex",
@@ -1318,7 +1336,7 @@ export default function ChatPanel({
         fontFamily: uiTypography.fontFamily,
         animation: `floating-enter 220ms ${uiMotion.easingDecelerate} both`
       }}>
-      <style>{createMarkdownStyles(theme)}</style>
+      <style>{markdownStyles}</style>
       <style>{`
         /* 卡片态高度是 auto、聊天态是固定像素：允许关键字参与高度插值，
            两种形态之间才有「长高/缩回」的过渡（不支持该属性的浏览器降级为高度跳变，其余过渡照旧） */
@@ -1328,21 +1346,21 @@ export default function ChatPanel({
         @keyframes message-enter {
           from {
             opacity: 0;
-            transform: translateY(8px);
+            transform: translate3d(0, 6px, 0);
           }
           to {
             opacity: 1;
-            transform: translateY(0);
+            transform: translate3d(0, 0, 0);
           }
         }
         @keyframes floating-enter {
           from {
             opacity: 0;
-            transform: translateY(6px) scale(0.97);
+            transform: translate3d(0, 6px, 0) scale(0.98);
           }
           to {
             opacity: 1;
-            transform: translateY(0) scale(1);
+            transform: translate3d(0, 0, 0) scale(1);
           }
         }
         @keyframes thinking-pulse {
@@ -1425,9 +1443,9 @@ export default function ChatPanel({
           display: "flex",
           alignItems: "center",
           gap: uiSpace[6],
-          padding: `${HEADER_PADDING_Y}px ${uiSpace[10]}px ${HEADER_PADDING_Y}px ${uiSpace[12]}px`,
-          // 标题栏底色：主色极淡的一层，把模型名与控件从消息区里托起（面板是毛玻璃，叠色后依旧通透）
-          background: themeName === "dark" ? `${theme.accent.primary}1A` : `${theme.accent.primary}14`,
+          padding: `8px ${uiSpace[12]}px`,
+          // 标题栏底色：自然微透，不用高饱和的主色蒙层
+          background: themeName === "dark" ? "rgba(255, 255, 255, 0.03)" : "rgba(255, 255, 255, 0.4)",
           borderBottom: `1px solid ${theme.border.hairline}`,
           flexShrink: 0,
           cursor: dragging ? "grabbing" : "grab",
@@ -1439,16 +1457,18 @@ export default function ChatPanel({
             style={{
               display: "flex",
               alignItems: "center",
-              gap: uiSpace[8],
+              gap: uiSpace[6],
               flex: "0 1 auto",
-              minWidth: 0
+              minWidth: 0,
+              padding: "2px 8px 2px 6px",
+              borderRadius: uiRadius.pill,
+              background: themeName === "dark" ? "rgba(255, 255, 255, 0.05)" : "rgba(0, 0, 0, 0.03)",
+              border: `1px solid ${theme.border.hairline}`
             }}>
-            {/* 状态点：独立在模型名槽位之外——槽位要裁掉溢出的长模型名，
-                扩散环放进去会被切掉；独立一颗也让「会话是否在跑」跳出模型信息，
-                成为模块级信号（生成中转主色并向外扩散，空闲为静默绿点） */}
+            {/* 状态点：生成中转主色并向外扩散，空闲为静默绿点 */}
             <span
               aria-hidden="true"
-              style={{ position: "relative", width: 7, height: 7, flexShrink: 0 }}>
+              style={{ position: "relative", width: 6, height: 6, flexShrink: 0 }}>
               <span
                 style={{
                   position: "absolute",
@@ -1469,13 +1489,7 @@ export default function ChatPanel({
                 />
               ) : null}
             </span>
-            {/* 图标与模型名同高：模型名是这一栏的标题级元素，与图标一体而非塞进一颗小胶囊 */}
-            <span
-              aria-hidden="true"
-              style={{ display: "flex", flexShrink: 0, color: theme.text.secondary }}>
-              <ModelIcon size={14} color={theme.text.secondary} />
-            </span>
-            {/* 固定长度槽位：模型名再长也不推动右侧控件，溢出部分在右端渐渐隐去 */}
+            {/* 模型名芯片 */}
             <div
               title={`${t("chat.modelLabel")}: ${modelName}`}
               aria-label={`${t("chat.modelLabel")}: ${modelName}`}
@@ -1485,11 +1499,11 @@ export default function ChatPanel({
                 minWidth: 0,
                 overflow: "hidden",
                 fontFamily: uiTypography.fontFamilyMono,
-                fontSize: MODEL_SLOT_FONT_SIZE,
-                fontWeight: uiTypography.fontWeight.semibold,
-                letterSpacing: uiTypography.letterSpacing.tight,
-                lineHeight: uiTypography.lineHeight.tight,
-                color: theme.text.primary,
+                fontSize: 12,
+                fontWeight: uiTypography.fontWeight.medium,
+                letterSpacing: uiTypography.letterSpacing.normal,
+                lineHeight: 1.2,
+                color: theme.text.secondary,
                 WebkitMaskImage: MODEL_NAME_MASK,
                 maskImage: MODEL_NAME_MASK
               }}>
@@ -1556,10 +1570,10 @@ export default function ChatPanel({
           aria-hidden="true"
           style={{
             width: 1,
-            height: 12,
+            height: 10,
             margin: `0 ${uiSpace[2]}px`,
             flexShrink: 0,
-            background: theme.border.default
+            background: theme.border.hairline
           }}
         />
 
@@ -1590,8 +1604,8 @@ export default function ChatPanel({
           overscrollBehavior: "contain",
           padding:
             mode === "card"
-              ? `${uiSpace[12]}px ${uiSpace[16]}px ${uiSpace[14]}px`
-              : `${uiSpace[12]}px ${uiSpace[14]}px`,
+              ? `${uiSpace[12]}px ${uiSpace[16]}px ${uiSpace[12]}px`
+              : `${uiSpace[14]}px ${uiSpace[16]}px ${uiSpace[12]}px`,
           display: "block",
           // 消息区不另铺底：面板本体就是毛玻璃，靠 hairline 分区（头部 / 消息 / 输入区）
           background: "transparent",
@@ -1682,9 +1696,9 @@ export default function ChatPanel({
       {mode === "chat" ? (
       <div
         style={{
-          padding: `${uiSpace[8]}px ${uiSpace[8]}px ${uiSpace[10]}px`,
+          padding: `${uiSpace[10]}px ${uiSpace[12]}px ${uiSpace[12]}px`,
           borderTop: `1px solid ${theme.border.hairline}`,
-          background: "transparent",
+          background: themeName === "dark" ? "rgba(0, 0, 0, 0.15)" : "rgba(255, 255, 255, 0.3)",
           flexShrink: 0
         }}>
         {/* composer：一层描边同时包住输入框与发送按钮，聚焦时整体点亮 */}
