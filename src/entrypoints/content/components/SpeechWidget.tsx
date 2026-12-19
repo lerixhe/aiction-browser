@@ -17,12 +17,12 @@ export type SpeechPlayerInstance = ReturnType<typeof useSpeechPlayer>
 export const HoldContext = createContext<{ hold: () => void; release: () => void } | null>(null)
 
 /** 展开控制条尺寸 */
-const BAR_WIDTH = 448
-const BAR_HEIGHT = 44
+const BAR_WIDTH = 428
+const BAR_HEIGHT = 42
 /** 折叠小圆球直径（收起态） */
-const CIRCLE_SIZE = 32
+const CIRCLE_SIZE = 34
 /** 展开控制条圆角 */
-const CONTROL_BAR_RADIUS = 16
+const CONTROL_BAR_RADIUS = 21
 /** 播放完毕后闲置多久自动退场（卸载控件），与倒计时圆环共用 */
 const TTS_DISMISS_MS = 5000
 /** 鼠标移出后收起为圆球的延迟 */
@@ -229,17 +229,18 @@ export default function SpeechWidget({ player, source = "web" }: Props) {
 
   // ---------- 渲染 ----------
 
-  // 与 SelectionToolbar 一致的表面阴影（按页面明暗自适应）
-  const surfaceShadow = (() => {
+  // 与 SelectionToolbar 一致的表面阴影与高质感光泽
+  const isDarkTheme = theme.bg.page.startsWith("#") && (() => {
     const hex = theme.bg.page.replace("#", "")
     const r = parseInt(hex.substring(0, 2), 16)
     const g = parseInt(hex.substring(2, 4), 16)
     const b = parseInt(hex.substring(4, 6), 16)
-    const isDark = (0.299 * r + 0.587 * g + 0.114 * b) / 255 < 0.5
-    return isDark
-      ? "0 8px 40px 0 rgb(0 0 0 / 0.28), 0 0 1px 0 rgb(0 0 0 / 0.28)"
-      : "0 8px 40px 0 rgb(0 0 0 / 0.08), 0 0 1px 0 rgb(0 0 0 / 0.08)"
+    return (0.299 * r + 0.587 * g + 0.114 * b) / 255 < 0.5
   })()
+
+  const surfaceShadow = isDarkTheme
+    ? "0 12px 32px -4px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(255, 255, 255, 0.08), 0 2px 6px rgba(0, 0, 0, 0.3)"
+    : "0 12px 32px -4px rgba(15, 23, 42, 0.12), 0 0 0 1px rgba(0, 0, 0, 0.05), 0 2px 6px rgba(15, 23, 42, 0.04)"
 
   const w = expanded ? BAR_WIDTH : CIRCLE_SIZE
   const h = expanded ? BAR_HEIGHT : CIRCLE_SIZE
@@ -274,19 +275,26 @@ export default function SpeechWidget({ player, source = "web" }: Props) {
         zIndex: uiLayer.panel,
         pointerEvents: "auto",
         borderRadius: radius,
-        background: isFailed ? theme.state.errorBg : theme.bg.surface,
-        border: `1px solid ${isFailed ? theme.state.error : theme.border.default}`,
+        background: isFailed
+          ? theme.state.errorBg
+          : isDarkTheme
+            ? "rgba(26, 26, 46, 0.88)"
+            : "rgba(255, 255, 255, 0.88)",
+        backdropFilter: "blur(20px) saturate(180%)",
+        WebkitBackdropFilter: "blur(20px) saturate(180%)",
+        border: `1px solid ${isFailed ? theme.state.error : isDarkTheme ? "rgba(255, 255, 255, 0.1)" : "rgba(0, 0, 0, 0.08)"}`,
         boxShadow: surfaceShadow,
         overflow: "hidden",
         fontFamily: uiTypography.fontFamily,
         cursor: expanded ? "default" : "pointer",
+        willChange: "left, top, width, height, border-radius",
         animation: `speech-widget-enter 240ms ${uiMotion.easingDecelerate} backwards`,
         transition: `left ${HOVER_COLLAPSE_MS}ms ${uiMotion.easingSpringGentle}, top ${HOVER_COLLAPSE_MS}ms ${uiMotion.easingSpringGentle}, width ${HOVER_COLLAPSE_MS}ms ${uiMotion.easingSpringGentle}, height ${HOVER_COLLAPSE_MS}ms ${uiMotion.easingSpringGentle}, border-radius ${HOVER_COLLAPSE_MS}ms ${uiMotion.easingSpringGentle}`
       } as React.CSSProperties}>
       <style>{`
         @keyframes speech-widget-enter {
-          from { opacity: 0; transform: translateY(4px) scale(0.94); }
-          to { opacity: 1; transform: translateY(0) scale(1); }
+          from { opacity: 0; transform: translate3d(0, 4px, 0) scale(0.95); }
+          to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
         }
       `}</style>
 

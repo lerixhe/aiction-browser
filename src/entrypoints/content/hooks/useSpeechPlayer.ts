@@ -257,10 +257,13 @@ export function useSpeechPlayer(source: AnalyticsSource = "web") {
       audio.ontimeupdate = () => {
         if (generationRef.current !== generation) return
         const duration = Number.isFinite(audio.duration) ? audio.duration : 0
+        const cur = audio.currentTime
+        const prog = duration > 0 ? Math.min(1, cur / duration) : 0
+        // 降低微小时间波动下的无谓重渲染（进度精度保留到千分之一）
         patchState({
-          currentTime: audio.currentTime,
+          currentTime: cur,
           duration,
-          progress: duration > 0 ? Math.min(1, audio.currentTime / duration) : 0
+          progress: Math.round(prog * 1000) / 1000
         })
       }
       audio.onended = () => {

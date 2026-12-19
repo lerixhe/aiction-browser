@@ -157,8 +157,8 @@ export function TtsCircleContent({ player }: { player: SpeechPlayerInstance }) {
  *  悬停/展开时环与计时器一起暂停，移开后一起从头重计。 */
 export function TtsCountdownRing() {
   const theme = useUiTheme()
-  // 球直径 32，环内缩贴边：r=14.5 + stroke 2 → 外缘 15 < 16（留 1px 不被 overflow 裁）
-  const r = 14.5
+  // 球直径 34，环内缩贴边：r=15.5 + stroke 2 → 外缘 16.5 < 17
+  const r = 15.5
   const c = 2 * Math.PI * r
   return (
     <div
@@ -177,16 +177,16 @@ export function TtsCountdownRing() {
         }
       `}</style>
       <svg
-        width="32"
-        height="32"
-        viewBox="0 0 32 32"
+        width="34"
+        height="34"
+        viewBox="0 0 34 34"
         style={{ display: "block", transform: "rotate(-90deg)" }}>
         {/* 轨道 */}
-        <circle cx="16" cy="16" r={r} fill="none" stroke={theme.border.default} strokeWidth="2" opacity="0.6" />
+        <circle cx="17" cy="17" r={r} fill="none" stroke={theme.border.hairline} strokeWidth="2" opacity="0.6" />
         {/* 进度：满环 → 无（倒计时归零时退场动画接管） */}
         <circle
-          cx="16"
-          cy="16"
+          cx="17"
+          cy="17"
           r={r}
           fill="none"
           stroke={theme.accent.primary}
@@ -230,15 +230,15 @@ export function TtsControlBar({ player }: { player: SpeechPlayerInstance }) {
     fontSize: 11,
     color: theme.text.secondary,
     fontVariantNumeric: "tabular-nums" as const,
-    minWidth: 30,
+    minWidth: 28,
     textAlign: "center" as const,
     userSelect: "none" as const,
     flexShrink: 0
   }
 
   const iconBtnStyle = {
-    width: 26,
-    height: 26,
+    width: 28,
+    height: 28,
     display: "flex",
     alignItems: "center",
     justifyContent: "center",
@@ -248,21 +248,23 @@ export function TtsControlBar({ player }: { player: SpeechPlayerInstance }) {
     borderRadius: uiRadius.pill,
     cursor: "pointer",
     padding: 0,
-    flexShrink: 0
+    flexShrink: 0,
+    transition: "background 150ms ease, transform 100ms ease"
   }
 
   const selectStyle = {
     height: 26,
-    padding: "0 4px",
+    padding: "0 6px",
     fontSize: 12,
     border: `1px solid ${theme.border.hairline}`,
-    borderRadius: uiRadius.sm,
-    background: theme.bg.surfaceAlt,
+    borderRadius: uiRadius.md,
+    background: theme.bg.surfaceMuted,
     color: theme.text.primary,
     outline: "none",
     cursor: isEdge ? "pointer" : "default",
     fontFamily: uiTypography.fontFamily,
-    flexShrink: 0
+    flexShrink: 0,
+    transition: "border-color 150ms ease, background 150ms ease"
   }
 
   return (
@@ -325,7 +327,8 @@ export function TtsControlBar({ player }: { player: SpeechPlayerInstance }) {
         aria-label={t("options.actions.tts.voice")}
         title={t("options.actions.tts.voice")}
         onChange={(e) => player.changeVoice(e.target.value)}
-        style={{ ...selectStyle, width: 106 }}>
+        className="aiction-speech-select"
+        style={{ ...selectStyle, width: 104 }}>
         {!isEdge && <option value="">{t("ui.tts.systemVoice")}</option>}
         {isEdge && !isKnownEdgeTtsVoice(state.voice) && <option value={state.voice}>{state.voice}</option>}
         {isEdge &&
@@ -346,7 +349,8 @@ export function TtsControlBar({ player }: { player: SpeechPlayerInstance }) {
         aria-label={t("options.actions.tts.rate")}
         title={t("options.actions.tts.rate")}
         onChange={(e) => player.changeRate(Number(e.target.value))}
-        style={{ ...selectStyle, width: 56 }}>
+        className="aiction-speech-select"
+        style={{ ...selectStyle, width: 54 }}>
         {RATE_OPTIONS.map((rate) => (
           <option key={rate} value={String(rate)}>
             {rate}x
@@ -369,6 +373,16 @@ export function TtsControlBar({ player }: { player: SpeechPlayerInstance }) {
         ${TTS_ANIMATION_CSS}
         .aiction-speech-iconbtn:hover:not(:disabled) {
           background: ${theme.bg.surfaceMuted};
+        }
+        .aiction-speech-iconbtn:active:not(:disabled) {
+          transform: scale(0.92);
+        }
+        .aiction-speech-select:hover:not(:disabled) {
+          border-color: ${theme.border.default};
+          background: ${theme.bg.surface};
+        }
+        .aiction-speech-select:focus-visible {
+          border-color: ${theme.accent.primary};
         }
         /* 停止是破坏性操作：悬停整钮点亮红底，与图标同色 */
         .aiction-speech-stopbtn:hover:not(:disabled) {
