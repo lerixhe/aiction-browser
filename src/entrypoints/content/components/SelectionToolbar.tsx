@@ -64,6 +64,7 @@ export default function SelectionToolbar({
   const isDraggingRef = useRef(false)
   const dragOffsetRef = useRef({ x: 0, y: 0 })
   const userDraggedRef = useRef(false)
+  const dragRafRef = useRef<number | null>(null)
   const [isDragging, setIsDragging] = useState(false)
   /**
    * 是否已完成首次定位。未定位前一律 `visibility: hidden`：
@@ -146,22 +147,39 @@ export default function SelectionToolbar({
   }, [visible, anchor, updatePosition])
 
   useEffect(() => {
+    let pendingX = 0
+    let pendingY = 0
+
     const handleMouseMove = (event: MouseEvent) => {
       if (!isDraggingRef.current || !toolbarRef.current) return
 
       const scrollX = window.scrollX
       const scrollY = window.scrollY
-      const newX = event.clientX + scrollX - dragOffsetRef.current.x
-      const newY = event.clientY + scrollY - dragOffsetRef.current.y
+      pendingX = event.clientX + scrollX - dragOffsetRef.current.x
+      pendingY = event.clientY + scrollY - dragOffsetRef.current.y
 
-      posRef.current = { x: newX, y: newY }
-      toolbarRef.current.style.top = `${newY}px`
-      toolbarRef.current.style.left = `${newX}px`
-      reportRect()
+      posRef.current = { x: pendingX, y: pendingY }
+
+      if (dragRafRef.current === null) {
+        dragRafRef.current = requestAnimationFrame(() => {
+          dragRafRef.current = null
+          if (!toolbarRef.current) return
+          toolbarRef.current.style.top = `${pendingY}px`
+          toolbarRef.current.style.left = `${pendingX}px`
+        })
+      }
     }
 
     const handleMouseUp = () => {
       if (!isDraggingRef.current) return
+      if (dragRafRef.current !== null) {
+        cancelAnimationFrame(dragRafRef.current)
+        dragRafRef.current = null
+      }
+      if (toolbarRef.current && posRef.current) {
+        toolbarRef.current.style.top = `${posRef.current.y}px`
+        toolbarRef.current.style.left = `${posRef.current.x}px`
+      }
       isDraggingRef.current = false
       setIsDragging(false)
       reportRect()
@@ -171,6 +189,10 @@ export default function SelectionToolbar({
     document.addEventListener("mouseup", handleMouseUp, { passive: true })
 
     return () => {
+      if (dragRafRef.current !== null) {
+        cancelAnimationFrame(dragRafRef.current)
+        dragRafRef.current = null
+      }
       document.removeEventListener("mousemove", handleMouseMove)
       document.removeEventListener("mouseup", handleMouseUp)
     }
@@ -220,6 +242,7 @@ export default function SelectionToolbar({
         zIndex: uiLayer.overlay,
         pointerEvents: "auto",
         fontFamily: uiTypography.fontFamily,
+        willChange: isDragging ? "top, left" : "auto",
         // 未定位前既不可见也不可点（见 positioned 的注释）
         visibility: positioned ? "visible" : "hidden",
         opacity: visible ? 1 : 0,
