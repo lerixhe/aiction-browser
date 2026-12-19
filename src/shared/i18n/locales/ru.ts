@@ -55,6 +55,8 @@ export default {
   "chat.unpinPanel": "Открепить панель разговора",
   "chat.pinShort": "Закрепить",
   "chat.copyMessage": "Копировать ответ",
+  "chat.speakMessage": "Читать ответ вслух",
+  "chat.speakShort": "Читать",
   "chat.signInCta": "Войти в настройках",
   "chat.copyShort": "Копировать",
   "chat.copied": "Скопировано",

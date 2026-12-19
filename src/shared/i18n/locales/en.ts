@@ -53,6 +53,8 @@ const messages = {
   "chat.unpinPanel": "Unpin conversation panel",
   "chat.pinShort": "Pin",
   "chat.copyMessage": "Copy answer",
+  "chat.speakMessage": "Read answer aloud",
+  "chat.speakShort": "Read",
   "chat.signInCta": "Go to settings to sign in",
   "chat.copyShort": "Copy",
   "chat.copied": "Copied",

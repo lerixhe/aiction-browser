@@ -49,6 +49,8 @@ interface Props {
    * 命中静默的话用户会以为按钮失效（卡片可能只是滚出了视口）。
    */
   revealNonce: number
+  /** 朗读助手回答（与工具栏「朗读」动作共用 TTS 播放器） */
+  onSpeak?: (text: string) => void
   /** 关闭会话（父级销毁本实例） */
   onClose: () => void
 }
@@ -58,7 +60,7 @@ interface Props {
  * 实例内部持有独立的 messages、流式请求 abort、输入框状态，
  * 互不与其它会话共享（卸载时中断流式并清理节流定时器）。
  */
-export default function ChatSession({ init, source, pinned, revealNonce, onPinnedChange, onClose }: Props) {
+export default function ChatSession({ init, source, pinned, revealNonce, onPinnedChange, onSpeak, onClose }: Props) {
   const chat = useChatState(source, init.feature)
 
   /** 挂载即完成一次性初始化，防止意外重放（卸载后再挂载会是新实例，ref 自动归零） */
@@ -98,6 +100,7 @@ export default function ChatSession({ init, source, pinned, revealNonce, onPinne
         void chat.sendPrompt(input)
       }}
       onStop={chat.stopStreaming}
+      onSpeak={onSpeak}
       onClose={onClose}
       revealNonce={revealNonce}
       initialMode={init.initialMode}

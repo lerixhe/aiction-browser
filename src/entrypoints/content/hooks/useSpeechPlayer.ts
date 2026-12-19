@@ -91,6 +91,12 @@ export function useSpeechPlayer(source: AnalyticsSource = "web") {
 
   const statusRef = useRef<SpeechStatus>("idle")
   const sessionRef = useRef<SpeechSession | null>(null)
+  /**
+   * 当前正在加载 / 播放的文本：同一条文本重复触发时直接忽略，
+   * 避免连点导致重复合成、重新起播（换一条文本仍正常切换）。
+   * 加载期 sessionRef 还没赋值，所以必须在这里同步记下请求文本。
+   */
+  const activeTextRef = useRef<string | null>(null)
   const audioRef = useRef<HTMLAudioElement | null>(null)
   /** 会话代数：start/stop/seek/change 后 +1，旧的异步回调据此自我丢弃，避免竞态 */
   const generationRef = useRef(0)
@@ -336,6 +342,16 @@ export function useSpeechPlayer(source: AnalyticsSource = "web") {
       const trimmed = text.trim()
       if (!trimmed) return
 
+      // 同一条文本还在加载 / 播放 / 暂停时重复点击 = 无效重复触发（控件里有暂停 / 停止）
+      const currentStatus = statusRef.current
+      if (
+        trimmed === activeTextRef.current &&
+        (currentStatus === "loading" || currentStatus === "playing" || currentStatus === "paused")
+      ) {
+        return
+      }
+
+      activeTextRef.current = trimmed
       const generation = cancelPlayback()
 
       // 同步进入 loading：点击朗读按钮后立刻挂出朗读控件（转圈），
@@ -429,6 +445,7 @@ export function useSpeechPlayer(source: AnalyticsSource = "web") {
     }
     cancelPlayback()
     sessionRef.current = null
+    activeTextRef.current = null
     sessionStartedAtRef.current = null
     finishReportedRef.current = false
     patchState({ status: "idle", progress: 0, currentTime: 0, duration: 0, chunkIndex: 0 })

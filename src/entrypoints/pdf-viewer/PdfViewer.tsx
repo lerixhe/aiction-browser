@@ -3,8 +3,10 @@ import * as pdfjsLib from "pdfjs-dist"
 
 import SelectionToolbar from "@/entrypoints/content/components/SelectionToolbar"
 import ChatSession from "@/entrypoints/content/components/ChatSession"
+import SpeechWidget from "@/entrypoints/content/components/SpeechWidget"
 import { fallbackAnchor, type AnchorRect } from "@/entrypoints/content/components/floating"
 import { useChatSessions } from "@/entrypoints/content/hooks/useChatSessions"
+import { useSpeechPlayer } from "@/entrypoints/content/hooks/useSpeechPlayer"
 import { useToolbarState } from "@/entrypoints/content/hooks/useToolbarState"
 import { initContentScriptAnalytics, trackEvent, trackFirstTimeEvent } from "@/shared/analytics"
 import { copyText } from "@/shared/clipboard"
@@ -134,6 +136,7 @@ function PdfPage({ pdf, pageNumber, scale }: PdfPageProps) {
 export function PdfViewerPage() {
   const extensionRootRef = useRef<HTMLDivElement | null>(null)
   const { t } = useI18n()
+  const speechPlayer = useSpeechPlayer("pdf")
   const [pdf, setPdf] = useState<pdfjsLib.PDFDocumentProxy | null>(null)
   const [numPages, setNumPages] = useState(0)
   const [scale] = useState(1.5)
@@ -188,6 +191,9 @@ export function PdfViewerPage() {
     openToolbar,
     toolbarVisibleRef
   } = useToolbarState("pdf")
+
+  /** 朗读是否激活（朗读控件挂载中） */
+  const ttsActive = speechPlayer.state.status !== "idle"
 
   // ---------- 悬浮对话窗锚点（触发时刻的工具栏落位） ----------
 
@@ -338,11 +344,16 @@ export function PdfViewerPage() {
         void trackEvent("quick_action_clicked", { action_type: action.type, source: "pdf" })
         return copied
       }
+      if (action.type === "speakText") {
+        const trimmed = text.trim()
+        if (!trimmed) return false
+        speechPlayer.start(trimmed)
+      }
 
       void trackEvent("quick_action_clicked", { action_type: action.type, source: "pdf" })
       return undefined
     },
-    [selectionContext, closeToolbar]
+    [selectionContext, closeToolbar, speechPlayer.start]
   )
 
   // Handle free submit from panel captured text
@@ -422,9 +433,13 @@ export function PdfViewerPage() {
             pinned={session.pinned}
             revealNonce={session.revealNonce}
             onPinnedChange={(pinned) => setSessionPinned(session.id, pinned)}
+            onSpeak={speechPlayer.start}
             onClose={() => closeSession(session.id)}
           />
         ))}
+
+        {/* 朗读控件：与 content script 共用同一播放器与悬浮控件 */}
+        {ttsActive && <SpeechWidget player={speechPlayer} source="pdf" />}
       </div>
 
       <div

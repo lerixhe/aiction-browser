@@ -260,6 +260,26 @@ function CopyIcon({ size, color }: { size: number; color: string }) {
   )
 }
 
+/** 朗读图标（喇叭 + 声波）：助手消息操作条 */
+function SpeakIcon({ size, color }: { size: number; color: string }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 16 16" fill="none" aria-hidden="true">
+      <path
+        d="M2.6 6.2h2l2.8-2.3v8.2L4.6 9.8h-2z"
+        stroke={color}
+        strokeWidth={1.2}
+        strokeLinejoin="round"
+      />
+      <path
+        d="M9.8 5.7a3.2 3.2 0 0 1 0 4.6M11.9 3.9a5.7 5.7 0 0 1 0 8.2"
+        stroke={color}
+        strokeWidth={1.2}
+        strokeLinecap="round"
+      />
+    </svg>
+  )
+}
+
 /** 对勾图标：复制完成的瞬时反馈 */
 function CheckIcon({ size, color }: { size: number; color: string }) {
   return (
@@ -669,20 +689,23 @@ interface MessageBubbleProps {
   theme: ReturnType<typeof useUiTheme>
   /** 呈现形态：chat = 常规气泡／card = 卡片态（助手回答包一层淡底内容块） */
   variant?: "chat" | "card"
+  /** 朗读助手回答（传入时在操作条显示朗读按钮） */
+  onSpeak?: (text: string) => void
 }
 
 const MessageBubble = memo(function MessageBubble({
   item,
   isStreaming,
   theme,
-  variant = "chat"
+  variant = "chat",
+  onSpeak
 }: MessageBubbleProps) {
   const { t } = useI18n()
   const isCard = variant === "card"
   const isUser = item.role === "user"
-  /** 消息块悬停：复制按钮在此刻浮出（同时影响按钮可点击性） */
+  /** 消息块悬停：操作条按钮在此刻抬亮（同时影响按钮可点击性） */
   const [hovered, setHovered] = useState(false)
-  const [copyFocused, setCopyFocused] = useState(false)
+  const [focusedAction, setFocusedAction] = useState<"copy" | "speak" | null>(null)
   const [copied, setCopied] = useState(false)
   const copyTimerRef = useRef<number | null>(null)
 
@@ -703,14 +726,43 @@ const MessageBubble = memo(function MessageBubble({
     }, COPY_FEEDBACK_MS)
   }, [item.content])
 
-  // 复制按钮仅给助手回答（生成中不显示：内容还在变，复制到的是半截）
-  const showCopy = !isUser && item.content.trim().length > 0 && !isStreaming
+  const handleSpeak = useCallback(() => {
+    if (!onSpeak) return
+    // 朗读与「选中渲染后的回答再点朗读」一致：先把 Markdown 标记去掉，避免把 ** / # 读出来
+    const text = toSingleLine(item.content) || item.content
+    if (!text.trim()) return
+    onSpeak(text)
+  }, [item.content, onSpeak])
+
+  // 操作条仅给助手回答（生成中不显示：内容还在变，复制/朗读到的都是半截）
+  const showActions = !isUser && item.content.trim().length > 0 && !isStreaming
   /** 常驻但低对比（发现性优于 hover 才浮出），hover / 聚焦时抬亮，复制完成转成功色 */
   const copyColor = copied
     ? theme.state.success
-    : hovered || copyFocused
+    : hovered || focusedAction === "copy"
       ? theme.text.primary
       : theme.text.secondary
+  const speakColor =
+    hovered || focusedAction === "speak" ? theme.text.primary : theme.text.secondary
+  /** 操作条按钮共用样式：两态（卡片 / 聊天）只改外栏内边距，按钮形态保持一致 */
+  const actionButtonStyle = (color: string, focused: boolean): React.CSSProperties => ({
+    display: "flex",
+    alignItems: "center",
+    gap: uiSpace[4],
+    height: 20,
+    padding: `0 ${uiSpace[6]}px`,
+    borderRadius: uiRadius.sm,
+    border: "none",
+    background: hovered ? theme.bg.surfaceMuted : "transparent",
+    color,
+    fontFamily: uiTypography.fontFamily,
+    fontSize: uiTypography.fontSize.xs,
+    lineHeight: 1,
+    cursor: "pointer",
+    opacity: hovered || focused ? 1 : 0.7,
+    boxShadow: focused ? createFocusRing(theme.accent.primary) : "none",
+    transition: `opacity ${uiMotion.durationFast} ${uiMotion.easingStandard}, color ${uiMotion.durationFast} ${uiMotion.easingStandard}, background ${uiMotion.durationFast} ${uiMotion.easingStandard}`
+  })
 
   return (
     <div
@@ -770,42 +822,44 @@ const MessageBubble = memo(function MessageBubble({
           )}
         </div>
       ) : null}
-      {showCopy ? (
-        /* 操作行：常驻在内容块底部右侧（不再盖在正文上浮出），低对比静默、hover 抬亮 */
+      {showActions ? (
+        /* 操作行：常驻在内容块底部右侧（不再盖在正文上浮出），低对比静默、hover 抬亮。
+           朗读按钮紧邻复制按钮左侧，两种形态共用同一布局与按钮样式。 */
         <div
           style={{
             display: "flex",
             justifyContent: "flex-end",
+            alignItems: "center",
+            gap: uiSpace[2],
             padding: isCard
               ? `0 ${uiSpace[12]}px ${uiSpace[8]}px`
               : `0 ${uiSpace[10]}px ${uiSpace[8]}px`
           }}>
+          {onSpeak ? (
+            <button
+              type="button"
+              onClick={handleSpeak}
+              onFocus={(event) => setFocusedAction(isKeyboardFocus(event) ? "speak" : null)}
+              onBlur={() => setFocusedAction(null)}
+              aria-label={t("chat.speakMessage")}
+              title={t("chat.speakMessage")}
+              style={actionButtonStyle(speakColor, focusedAction === "speak")}>
+              <SpeakIcon size={11} color={speakColor} />
+              {t("chat.speakShort")}
+            </button>
+          ) : null}
           <button
             type="button"
             onClick={handleCopy}
-            onFocus={(event) => setCopyFocused(isKeyboardFocus(event))}
-            onBlur={() => setCopyFocused(false)}
+            onFocus={(event) => setFocusedAction(isKeyboardFocus(event) ? "copy" : null)}
+            onBlur={() => setFocusedAction(null)}
             aria-label={t("chat.copyMessage")}
             title={t("chat.copyMessage")}
             style={{
-              display: "flex",
-              alignItems: "center",
-              gap: uiSpace[4],
-              height: 20,
-              padding: `0 ${uiSpace[6]}px`,
+              ...actionButtonStyle(copyColor, focusedAction === "copy"),
               // 往回缩半个内边距：按钮内的文字与上方正文的右边线对齐
               marginRight: -uiSpace[6],
-              borderRadius: uiRadius.sm,
-              border: "none",
-              background: hovered ? theme.bg.surfaceMuted : "transparent",
-              color: copyColor,
-              fontFamily: uiTypography.fontFamily,
-              fontSize: uiTypography.fontSize.xs,
-              lineHeight: 1,
-              cursor: "pointer",
-              opacity: copied || hovered || copyFocused ? 1 : 0.7,
-              boxShadow: copyFocused ? createFocusRing(theme.accent.primary) : "none",
-              transition: `opacity ${uiMotion.durationFast} ${uiMotion.easingStandard}, color ${uiMotion.durationFast} ${uiMotion.easingStandard}, background ${uiMotion.durationFast} ${uiMotion.easingStandard}`
+              opacity: copied || hovered || focusedAction === "copy" ? 1 : 0.7
             }}>
             {copied ? (
               <CheckIcon size={11} color={copyColor} />
@@ -842,6 +896,8 @@ interface Props {
   onPinChange: (pinned: boolean) => void
   onSend: (input: string) => void
   onStop: () => void
+  /** 朗读助手回答（与工具栏「朗读」动作走同一 TTS 播放器；未传时不显示朗读按钮） */
+  onSpeak?: (text: string) => void
   /** 关闭对话窗（清空本轮对话） */
   onClose: () => void
   /**
@@ -873,6 +929,7 @@ export default function ChatPanel({
   onPinChange,
   onSend,
   onStop,
+  onSpeak,
   onClose,
   revealNonce = 0,
   initialMode = "card"
@@ -1564,6 +1621,7 @@ export default function ChatPanel({
             isStreaming={isStreaming}
             theme={theme}
             variant={mode}
+            onSpeak={onSpeak}
           />
         ))}
 

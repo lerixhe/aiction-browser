@@ -55,6 +55,8 @@ export default {
   "chat.unpinPanel": "Bỏ ghim bảng trò chuyện",
   "chat.pinShort": "Ghim",
   "chat.copyMessage": "Sao chép câu trả lời",
+  "chat.speakMessage": "Đọc to câu trả lời",
+  "chat.speakShort": "Đọc",
   "chat.signInCta": "Mở cài đặt để đăng nhập",
   "chat.copyShort": "Sao chép",
   "chat.copied": "Đã sao chép",

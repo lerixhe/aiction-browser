@@ -299,6 +299,7 @@ export default function App() {
           pinned={session.pinned}
           revealNonce={session.revealNonce}
           onPinnedChange={(pinned) => setSessionPinned(session.id, pinned)}
+          onSpeak={speechPlayer.start}
           onClose={() => closeSession(session.id)}
         />
       ))}
